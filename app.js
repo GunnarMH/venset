@@ -313,13 +313,16 @@ function swing(dt) {
 // spots: the marks, each with its pictures in the order they were taken. near: the one within reach. open: the picture one stands in; full once nothing else is seen;
 // glide 0..1: how far the eye has gone over from the visitor to the camera. kept: the textures of the last picture, until one walks off
 const photo = { spots: [], marks: {}, near: null, spot: null, open: null, going: false, full: false, glide: 0, kept: null, run: 0, sought: 0 };
+const MARK_GAP = .95;                                       // photographs taken within this many metres share one ring; N goes round them
 const taken = p => `${+p.date.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][p.date.slice(5, 7) - 1]} ${p.date.slice(0, 4)}`;
 
 function hangPhotographs({ photographs }) {
   for (const p of photographs) {
     if (p.held) continue;                                   // waits for the owner's word; its picture is not in the folder
-    let s = photo.spots.find(s => s.id === p.spot); if (s) { s.pictures.push(p); continue; }
     const area = files[p.floor].area, at = areas[area].nav.stand(p.x, p.y, p.mark_z); if (!at) { console.warn(`no room to stand at the photograph ${p.id}`); continue; }
+    p.at = at;                                              // this picture's own camera place: a ring may serve several taken close together
+    const s = photo.spots.find(s => s.id === p.spot) || photo.spots.find(s => s.floor === p.floor && Math.hypot(s.x - p.x, s.y - p.y) <= MARK_GAP);
+    if (s) { s.pictures.push(p); continue; }
     photo.spots.push({ id: p.spot, floor: p.floor, area, x: p.x, y: p.y, z: p.mark_z, at, pictures: [p] });
   }
   const flat = new THREE.PlaneGeometry(.44, .44).rotateX(-Math.PI / 2), o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), slope = new THREE.Vector3();
@@ -371,7 +374,7 @@ async function enter(spot, p) {
     const stood = photo.open; photo.open = p; photo.spot = spot; label();
     if (stood) await veiled(0, .25); else await dissolve(1, .5);
     if (run !== photo.run) return;
-    photo.full = true; lay(); Object.assign(me, spot.at, { foot: spot.at.z, eye: Math.min(me.eyeHeight, spot.at.head - .12) }); speed.x = speed.y = 0;
+    photo.full = true; lay(); Object.assign(me, p.at, { foot: p.at.z, eye: Math.min(me.eyeHeight, p.at.head - .12) }); speed.x = speed.y = 0;
     if (inVR) { rig.position.y = p.eye_z - camera.position.y; rigUnderHead(p); }
     mark('photographOpened');
   } catch (e) { $('loading').hidden = true; if (run !== photo.run) return; say('The photograph could not be loaded. Try again.', 5, true); console.error(e); }
@@ -539,7 +542,7 @@ function step(dt, now) {
   up.value = sky.material.uniforms.first.value ? damp(up.value, height > storey ? 1 : 0, 8, dt) : 0;
   swing(dt);
 
-  const words = photo.near && !p && !busy && !inVR ? [`${HAND ? 'Photograph' : 'Space'}: ${HAND ? '' : 'the photograph taken here, '}${photo.near.pictures[0].place}, ${taken(photo.near.pictures[0])}`] : [];
+  const words = photo.near && !p && !busy && !inVR && !HAND ? [`Space: the photograph taken here, ${photo.near.pictures[0].place}, ${taken(photo.near.pictures[0])}`] : [];      // fingers get the button, no words
   if (walking && !busy && !p) for (const d of doors) {
     if (d.from !== me.area || Math.abs(me.z - d.z) > .7) continue;
     const away = (d.x - me.x) * d.in[0] + (d.y - me.y) * d.in[1], side = Math.abs((d.x - me.x) * d.in[1] - (d.y - me.y) * d.in[0]);
