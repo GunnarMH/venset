@@ -35,5 +35,24 @@ progress::-moz-progress-bar { background: var(--ink); }
 
 #stick { position: fixed; left: 28px; bottom: 28px; width: 124px; height: 124px; border: 2px solid #f4efe699; border-radius: 50%; background: #11181459; display: none; touch-action: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #f4efe6b3; }
-@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } }
+
+#caption { position: fixed; left: 50%; top: max(3vh, env(safe-area-inset-top)); transform: translateX(-50%); max-width: 92vw; padding: .5em 1.1em .6em; border-radius: 3px; background: #111814b3; pointer-events: none; text-align: center; line-height: 1.35; }
+#caption[hidden] { display: none; }
+#caption b, #caption span, #caption small { display: block; }
+#caption b { font-weight: 400; font-size: 1.15rem; }
+#caption span { font-size: .95rem; }
+#caption small { margin-top: .25em; font-size: .85rem; opacity: .75; }
+
+/* for fingers: the mark on the floor as a button, a cross to go back, an arrow to the next photograph from the same spot */
+#shutter, #next { position: fixed; right: 40px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; touch-action: manipulation; }
+#shutter { bottom: 48px; width: 84px; height: 84px; }
+#next { right: 54px; bottom: 150px; width: 56px; height: 56px; }
+#shutter::before { content: ''; position: absolute; inset: 20px; border: 3px solid #fff2d6; border-radius: 50%; background: radial-gradient(#fff2d6 0 18%, transparent 34%); box-shadow: 0 0 12px #fff2d680; }
+.photograph #shutter::before, .photograph #shutter::after { content: ''; position: absolute; inset: 38px 20px; border: 0; border-radius: 2px; background: #fff2d6; box-shadow: none; transform: rotate(45deg); }
+.photograph #shutter::after { transform: rotate(-45deg); }
+#next::before { content: ''; position: absolute; left: 16px; top: 18px; width: 16px; height: 16px; border: solid #fff2d6; border-width: 3px 3px 0 0; transform: rotate(45deg); }
+
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } }
+/* a narrow phone: the prompt goes above the stick and the button, not under them */
+@media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 236px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

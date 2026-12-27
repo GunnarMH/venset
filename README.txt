@@ -12,3 +12,4 @@ A phone or a Quest on the same network opens http://<address of this computer>:8
 (VR needs https, or localhost over a cable).
 
 Mouse to look, W A S D or arrows to walk, Shift to run, Home back to the front door.
+Where a small ring glows on the floor, Space shows the photograph taken there.

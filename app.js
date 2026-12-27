@@ -1,4 +1,4 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
@@ -63,6 +63,44 @@ veil.frustumCulled = false; veil.renderOrder = 2000; veil.visible = false; scene
 
 function resize() { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 78 : 65; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
+
+// A photograph to stand in: one shell per eye, read for every pixel like the sky and seen from its middle wherever the head goes, so that far things
+// lie far away and near things stand apart only by what the two lenses saw. The screen gets the left eye; layers 1 and 2 are the eyes of a headset.
+const shells = ['L', 'R'].map(() => {
+  const m = new THREE.Mesh(sky.geometry, new THREE.ShaderMaterial({
+    side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { picture: { value: null }, turn: { value: new THREE.Matrix3() }, a: { value: 0 } },
+    vertexShader: sky.material.vertexShader,
+    fragmentShader: `varying vec3 d; uniform sampler2D picture; uniform mat3 turn; uniform float a;
+      void main() {
+        vec3 n = normalize(turn * d); vec2 uv = vec2(atan(n.x, n.z) / 6.28318530718 + .5, .5 - asin(clamp(n.y, -1., 1.)) / 3.14159265359);
+        gl_FragColor = vec4(texture2D(picture, uv).rgb, a);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.frustumCulled = false; m.renderOrder = 1500; m.visible = false; scene.add(m); return m;
+});
+
+// the marks on the floor where the camera stood: a thin ring and a soft dot that breathe a little and fade with distance
+const glow = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { breath: { value: 1 } },
+  // in the yard the ring is measured as if it lay up to .9 m nearer the eye, so that grass does not hide it and a wall still does
+  vertexShader: `attribute float grass; varying vec2 p; varying float far;
+    void main() {
+      p = position.xz; vec4 w = viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); far = length(w.xyz); gl_Position = projectionMatrix * w;
+      vec4 q = projectionMatrix * vec4(w.xyz * (1. - grass * min(.32, .9 / far)), 1.); gl_Position.z = mix(gl_Position.z, q.z / q.w * gl_Position.w, grass); far *= 1. - .4 * grass;
+    }`,
+  fragmentShader: `varying vec2 p; varying float far; uniform float breath;
+    void main() {
+      float r = length(p), e = fwidth(r), k = (r - .12) / .032;
+      float ring = 1. - smoothstep(.005, .009 + e, abs(r - .12)), spot = 1. - smoothstep(.006, .034 + e, r);
+      gl_FragColor = vec4(1., .95, .84, min(1., max(ring * .95, spot * .8) + .32 * exp(-k * k)) * breath * mix(1., .3, smoothstep(2.5, 9., far)));
+    }`,
+});
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// what the headset says instead of the lines on the page: a small plate before the visitor, a little below the eyes
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 256 })), transparent: true, depthTest: false, depthWrite: false }));
+plate.material.map.colorSpace = THREE.SRGBColorSpace; plate.rotation.order = 'YXZ'; plate.renderOrder = 1600; plate.visible = false; plate.frustumCulled = false; scene.add(plate);
 canvas.addEventListener('webglcontextlost', () => fail('The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.'));
 
 // ---------------------------------------------------------------- loading
@@ -160,7 +198,7 @@ async function describe() {
   first = A.first.floor_z; storey = first;
   areas.house = { nav: new Nav(nav.house, maps), near: .05, far: 200 };
   areas.outside = { nav: new Nav(nav.outside, maps), near: .1, far: Math.max(4000, A.outside.camera_far_at_least) };
-  me.eyeHeight = world.eye_height.value;
+  me.eyeHeight = world.eye_height.value; hangPhotographs(await json(ASSETS + 'pano.json').catch(e => { console.warn(e); return { photographs: [] }; }));
 
   // where the two models meet. in: the way one walks through; at: where one comes out, and what one looks at
   const f = D.front_door, v = D.veranda_door, [vx, vy, vz] = v.house.centre.house_xyz, deck = A.outside.veranda.house_xyz;
@@ -177,10 +215,15 @@ function put(area, { x, y, z, yaw, pitch = 0 }, anywhere = false) {
   const a = areas[area], q = a.nav.stand(x, y, z) ?? (anywhere ? { x, y, z, head: 2.5 } : null);
   if (!q) throw new Error(`no room to stand at ${area} ${x}, ${y}, ${z}`);
   me.area = area; Object.assign(me, q, { yaw, pitch, foot: q.z, eye: Math.min(me.eyeHeight, q.head - .12) });
-  for (const f of Object.values(files)) if (f.root) f.root.visible = f.area === area;
-  show(me);
-  sky.visible = area === 'house'; sky.material.uniforms.up.value = me.foot + me.eye > storey ? 1 : 0;
+  show(me); lay();
+  sky.material.uniforms.up.value = me.foot + me.eye > storey ? 1 : 0;
   camera.near = a.near; camera.far = a.far; camera.updateProjectionMatrix(); vr.align = true; speed.x = speed.y = 0;
+}
+
+// what is there to be seen: the area one stands in with its marks, or nothing but the photograph
+function lay() {
+  for (const [name, f] of Object.entries(files)) { if (f.root) f.root.visible = f.area === me.area && !photo.full; if (photo.marks[name]) photo.marks[name].visible = !!f.root?.visible; }
+  sky.visible = me.area === 'house' && !photo.full; if (photo.full) lid.visible = false;
 }
 
 // One file after the other, so that no two are unpacked at once. Fetched ahead, it says nothing; as soon as somebody waits for it, the bar shows.
@@ -190,7 +233,7 @@ function load(name, ahead = false) {
   return f.loading ??= queue = queue.catch(() => {}).then(async () => {
     try {
       if (name === 'first') sky.material.uniforms.first.value = await skyPicture(world.skyboxes.first.file);       // what its windows look out on
-      const m = await model({ ...f, tell: (...state) => { f.state = state; if (f.waited) progress(...state); } }); Object.assign(f, m); f.root.visible = me.area === f.area; shown = []; show(me); mark(name + 'Ready');
+      const m = await model({ ...f, tell: (...state) => { f.state = state; if (f.waited) progress(...state); } }); Object.assign(f, m); shown = []; show(me); lay(); mark(name + 'Ready');
       if (f.waited) progress(1, '');
     } catch (e) { f.loading = f.state = null; f.waited = false; throw e; }
   });
@@ -235,12 +278,12 @@ async function pass(door) {
   try {
     for (const f of door.to === 'outside' ? ['outside'] : door.at.z > 1.5 ? ['ground', 'first'] : ['ground']) if (!files[f].root) await load(f);          // one still sees the room one stands in, with a bar below
     await veiled(1, .3); put(door.to, door.at); mark(door.to + 'Entered'); await veiled(0, .45);
-  } catch (e) { $('loading').hidden = true; veil.visible = false; veil.material.uniforms.a.value = 0; say('The other side could not be loaded. Try the door again.', 6); console.error(e); }
+  } catch (e) { $('loading').hidden = true; veil.visible = false; veil.material.uniforms.a.value = 0; say('The other side could not be loaded. Try the door again.', 6, true); console.error(e); }
   busy = false;
 }
 
 async function home() {
-  if (busy) return;
+  if (busy || photo.open) return;
   busy = true; await veiled(1, .2); put('house', homePlace()); await veiled(0, .3); busy = false;
 }
 const homePlace = () => doors[1].at;
@@ -265,6 +308,108 @@ function swing(dt) {
   leaf.node.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, leaf.angle * RAD); leaf.node.updateMatrix(); leaf.node.updateMatrixWorld(true);
 }
 
+// ---------------------------------------------------------------- the photographs of 15 May 2020, each seen from where it was taken (PHOTOGRAPHS.md)
+
+// spots: the marks, each with its pictures in the order they were taken. near: the one within reach. open: the picture one stands in; full once nothing else is seen;
+// glide 0..1: how far the eye has gone over from the visitor to the camera. kept: the textures of the last picture, until one walks off
+const photo = { spots: [], marks: {}, near: null, spot: null, open: null, going: false, full: false, glide: 0, kept: null, run: 0, sought: 0 };
+const taken = p => `${+p.date.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][p.date.slice(5, 7) - 1]} ${p.date.slice(0, 4)}`;
+
+function hangPhotographs({ photographs }) {
+  for (const p of photographs) {
+    if (p.held) continue;                                   // waits for the owner's word; its picture is not in the folder
+    let s = photo.spots.find(s => s.id === p.spot); if (s) { s.pictures.push(p); continue; }
+    const area = files[p.floor].area, at = areas[area].nav.stand(p.x, p.y, p.mark_z); if (!at) { console.warn(`no room to stand at the photograph ${p.id}`); continue; }
+    photo.spots.push({ id: p.spot, floor: p.floor, area, x: p.x, y: p.y, z: p.mark_z, at, pictures: [p] });
+  }
+  const flat = new THREE.PlaneGeometry(.44, .44).rotateX(-Math.PI / 2), o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), slope = new THREE.Vector3();
+  for (const floor of Object.keys(files)) {
+    const here = photo.spots.filter(s => s.floor === floor), m = photo.marks[floor] = new THREE.InstancedMesh(flat.clone(), glow, here.length), grass = new Float32Array(here.length);
+    here.forEach((s, i) => {
+      const n = areas[s.area].nav, h = (dx, dy) => n.floor(s.x + dx, s.y + dy, s.z)?.z ?? s.z, e = .2, wild = floor === 'outside' && s.z < -.1;      // in the yard it lies along the slope, a little higher for the grass
+      if (wild) slope.set((h(-e, 0) - h(e, 0)) / (2 * e), 1, (h(0, e) - h(0, -e)) / (2 * e)).normalize(); else slope.copy(up);
+      o.position.set(s.x, s.z + (wild ? .03 : .01), -s.y); o.quaternion.setFromUnitVectors(up, slope); o.updateMatrix(); m.setMatrixAt(i, o.matrix); grass[i] = +wild;
+    });
+    m.geometry.setAttribute('grass', new THREE.InstancedBufferAttribute(grass, 1));
+    m.visible = false; m.renderOrder = 10; scene.add(m);
+  }
+}
+
+// the nearest mark within a metre that one could step onto from here: a wall between keeps it silent
+function seek() {
+  let near = null, best = 1;
+  if (walking) for (const s of photo.spots) {
+    const far = Math.hypot(s.x - me.x, s.y - me.y); if (s.area !== me.area || far > best || Math.abs(me.z - s.z) > .7 || !files[s.floor].root) continue;
+    const p = { ...me }; areas[s.area].nav.walk(p, s.at.x - p.x, s.at.y - p.y); if (Math.hypot(p.x - s.at.x, p.y - s.at.y) < .35) { near = s; best = far; }
+  }
+  photo.near = near; if (photo.kept && !photo.open && photo.kept.spot !== near) forget();
+}
+function forget() { for (const e of ['L', 'R']) if (photo.kept?.[e]) { pictures.delete(photo.kept[e]); photo.kept[e].dispose(); } photo.kept = null; }
+
+// fetched when it is asked for and not before
+async function develop(p, eye, told) {
+  const image = await createImageBitmap(new Blob([await bytes(ASSETS + p[eye].replace(/^data\//, ''), told)], { type: 'image/jpeg' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const t = new THREE.Texture(image); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  renderer.initTexture(t); pictures.set(t, { bytes: image.width * image.height * 4, format: 'photograph' }); image.close(); return t;
+}
+
+async function dissolve(to, seconds) {
+  const from = photo.glide, t0 = performance.now();
+  for (let t = 0; t < 1;) { await new Promise(r => { onFrame = r; }); t = Math.min(1, (performance.now() - t0) / 1000 / seconds); photo.glide = from + (to - from) * t * t * (3 - 2 * t); for (const s of shells) s.material.uniforms.a.value = photo.glide; }
+}
+
+async function enter(spot, p) {
+  const run = ++photo.run, inVR = renderer.xr.isPresenting, eyes = inVR ? ['L', 'R'] : ['L'], next = { spot, id: p.id }, old = photo.kept; busy = photo.going = true;
+  const share = {}; let slow = performance.now() + 250;       // only a slow line gets the bar
+  try {
+    await Promise.all(eyes.map(async e => { next[e] = old?.id === p.id && old[e] ? old[e] : await develop(p, e, s => { share[e] = s; if (performance.now() > slow) progress(.99 * eyes.reduce((n, e) => n + (share[e] ?? 0), 0) / eyes.length, 'Fetching the photograph'); }); }));
+    slow = Infinity; $('loading').hidden = true;
+    if (run !== photo.run) { for (const e of eyes) if (next[e] !== old?.[e]) { pictures.delete(next[e]); next[e].dispose(); } return; }       // the headset was taken off meanwhile
+    if (photo.open) await veiled(1, .15);
+    if (old && old.id !== p.id) forget(); photo.kept = { ...old?.id === p.id ? old : {}, ...next };
+    const [a, b, c, d, e, f, g, h, i] = p.turn; shells.forEach((s, n) => { const u = s.material.uniforms; u.picture.value = next[eyes[n]] ?? null; u.turn.value.set(a, c, -b, d, f, -e, g, i, -h); s.visible = n < eyes.length; s.layers.set(inVR ? n + 1 : 0); });
+    const stood = photo.open; photo.open = p; photo.spot = spot; label();
+    if (stood) await veiled(0, .25); else await dissolve(1, .5);
+    if (run !== photo.run) return;
+    photo.full = true; lay(); Object.assign(me, spot.at, { foot: spot.at.z, eye: Math.min(me.eyeHeight, spot.at.head - .12) }); speed.x = speed.y = 0;
+    if (inVR) { rig.position.y = p.eye_z - camera.position.y; rigUnderHead(p); }
+    mark('photographOpened');
+  } catch (e) { $('loading').hidden = true; if (run !== photo.run) return; say('The photograph could not be loaded. Try again.', 5, true); console.error(e); }
+  busy = photo.going = false;
+}
+// back into the house: on the mark, looking the way one looked in the picture
+async function leave() {
+  if (busy || !photo.open) return;
+  const run = ++photo.run; busy = true; photo.full = false; shown = []; show(me); lay();
+  if (renderer.xr.isPresenting) { rig.position.y = me.foot; rigUnderHead(); }
+  await dissolve(0, .4); if (run === photo.run) { shut = true; close(); }
+}
+function close() { photo.run++; photo.open = photo.spot = null; photo.full = photo.going = false; photo.glide = 0; for (const s of shells) { s.visible = false; s.material.uniforms.a.value = 0; } if (files.ground.root) { shown = []; show(me); lay(); } busy = false; label(); }
+function toggle() { if (busy || !walking) return; if (photo.open) leave(); else if (photo.near) enter(photo.near, photo.near.pictures[0]); }
+function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1)) return; const all = photo.spot.pictures; enter(photo.spot, all[(all.indexOf(photo.open) + 1) % all.length]); }
+
+// the words: on the page, on the two round buttons for fingers, on the plate in the headset
+let labelled = '';
+function label() {
+  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR}`; if (now === labelled) return; labelled = now;
+  const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('next').hidden = !p || !many || inVR;
+  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : `The photograph taken here: ${s?.pictures[0].place}`);
+  if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
+  plate.visible = inVR && !!s; if (!plate.visible) return;
+  const c = plate.material.map.image.getContext('2d'), line = (text, y, size, ink) => { c.fillStyle = ink; do c.font = `${size}px Georgia, serif`; while (c.measureText(text).width > 960 && --size); c.fillText(text, 512, y); };
+  c.clearRect(0, 0, 1024, 256); c.fillStyle = '#111814cc'; c.beginPath(); c.roundRect(0, 0, 1024, 256, 24); c.fill(); c.textAlign = 'center';
+  if (p) { line(p.place, 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(`Trigger: back${many ? '. A: next photograph' : ''}`, 210, 42, '#e9c98f'); }
+  else { line('Trigger: the photograph taken here', 104, 56, '#e9c98f'); line(`${s.pictures[0].place}, ${taken(s.pictures[0])}`, 182, 46, '#f4efe6'); }
+  plate.material.map.needsUpdate = true;
+}
+function carryPlate(dt) {                                   // follows the head only when it has turned well away
+  const off = Math.atan2(Math.sin(me.yaw - plate.rotation.y), Math.cos(me.yaw - plate.rotation.y)), h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y);
+  if (Math.abs(off) > .45) plate.follows = true; if (Math.abs(off) < .04) plate.follows = false; if (plate.follows) plate.rotation.y += off * (1 - Math.exp(-5 * dt));
+  plate.rotation.x = -.3; plate.position.set(rig.position.x + c * h.x + s * h.z - Math.sin(plate.rotation.y) * 1.2, rig.position.y + h.y - .42, rig.position.z - s * h.x + c * h.z - Math.cos(plate.rotation.y) * 1.2);
+}
+$('shutter').addEventListener('click', () => { toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
+
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
 
 const keys = new Set(), stick = { x: 0, y: 0 }, speed = { x: 0, y: 0 };
@@ -272,6 +417,9 @@ const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1]
 addEventListener('keydown', e => {
   if (!walking || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Home' || e.code === 'KeyH') { e.preventDefault(); home(); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle(); }
+  if (e.code === 'Escape') leave();
+  if (e.code === 'KeyN' && !e.repeat) another();
   if (e.code in MOVES || e.code in TURNS || e.code.startsWith('Shift')) { e.preventDefault(); keys.add(e.code); if (!e.repeat && !busy) shut = false; }
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -294,7 +442,7 @@ canvas.addEventListener('pointermove', e => {
 });
 const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.far < 5 && e.type === 'pointerup' && e.pointerType === 'mouse'; drag = null; canvas.classList.remove('dragging'); if (click) lock(); };
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
-document.addEventListener('pointerlockchange', () => { if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
+document.addEventListener('pointerlockchange', () => { if (!locked() && document.hasFocus()) leave(); if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
 
 const ring = $('stick'), knob = ring.firstElementChild;
 const push = e => { const b = ring.getBoundingClientRect(), r = b.width / 2, x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${stick.x * r * .6}px, ${-stick.y * r * .6}px)`; };
@@ -302,8 +450,8 @@ ring.addEventListener('pointerdown', e => { ring.setPointerCapture(e.pointerId);
 ring.addEventListener('pointermove', e => { if (ring.hasPointerCapture(e.pointerId)) push(e); });
 for (const k of ['pointerup', 'pointercancel']) ring.addEventListener(k, () => { stick.x = stick.y = 0; knob.style.transform = ''; });
 
-let said = 0;
-function say(text, seconds) { $('hint').textContent = text; $('hint').classList.add('on'); said = performance.now() + seconds * 1000; }
+let said = 0, grave = 0;
+function say(text, seconds, matters = false) { const t = performance.now(); if (!matters && t < grave) return; $('hint').textContent = text; $('hint').classList.add('on'); said = t + seconds * 1000; if (matters) grave = said; }       // what went wrong is not talked over by the next mark or door
 
 // ---------------------------------------------------------------- the headset
 
@@ -314,7 +462,8 @@ async function askVR() {
   vrButton.addEventListener('click', async () => {
     try {
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
-      s.addEventListener('end', () => { rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); });
+      s.addEventListener('selectstart', toggle);                 // the trigger of either hand, or a pinch
+      s.addEventListener('end', () => { if (photo.open || photo.going) close(); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); });
       vr.wait = 3; await renderer.xr.setSession(s); walking = true; start.classList.add('gone');
     } catch (e) { progress(1, 'The headset did not answer. Try again.'); console.error(e); }
   });
@@ -325,7 +474,7 @@ function headset() {
   if (vr.wait) { vr.wait--; vr.align = true; return [0, 0]; }                      // the first frames still carry the pose of the flat page
   if (vr.align) { vr.align = false; rig.rotation.y = me.yaw - Math.atan2(-vr.way.x, -vr.way.z); rigUnderHead(); }
   const c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y), hx = rig.position.x + c * h.x + s * h.z, hz = rig.position.z - s * h.x + c * h.z;
-  areas[me.area].nav.walk(me, hx - me.x, -hz - me.y);       // steps taken in the real room; the map only takes note
+  if (!photo.full) areas[me.area].nav.walk(me, hx - me.x, -hz - me.y);       // steps taken in the real room; the map only takes note
   me.yaw = rig.rotation.y + Math.atan2(-vr.way.x, -vr.way.z);
   let x = 0, y = 0;
   for (const i of renderer.xr.getSession().inputSources) {
@@ -335,12 +484,13 @@ function headset() {
     else {
       if (Math.abs(ax) > .7 && !vr.turned) { vr.turned = true; const px = hx, pz = hz; rig.rotation.y -= Math.sign(ax) * 30 * RAD; me.yaw -= Math.sign(ax) * 30 * RAD; const c2 = Math.cos(rig.rotation.y), s2 = Math.sin(rig.rotation.y); rig.position.x = px - (c2 * h.x + s2 * h.z); rig.position.z = pz - (-s2 * h.x + c2 * h.z); }
       if (Math.abs(ax) < .4) vr.turned = false;
-      const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.pressed) home(); vr.pressed = b;      // A: back to the front door
+      const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.pressed) { if (photo.open) another(); else home(); } vr.pressed = b;      // A: back to the front door, or the next photograph
     }
+    if (i.gamepad.buttons[5]?.pressed) leave();             // B or Y
   }
-  return [x, y];
+  return photo.open ? [0, 0] : [x, y];
 }
-function rigUnderHead() { const h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y); rig.position.x = me.x - (c * h.x + s * h.z); rig.position.z = -me.y - (-s * h.x + c * h.z); }
+function rigUnderHead(p = me) { const h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y); rig.position.x = p.x - (c * h.x + s * h.z); rig.position.z = -p.y - (-s * h.x + c * h.z); }
 
 // ---------------------------------------------------------------- every frame
 
@@ -351,6 +501,7 @@ function tick(now) {
   if (held) { const [x, y, z] = held.eye, [a, b, c] = held.target; rig.position.set(0, 0, 0); camera.position.set(x, z, -y); camera.lookAt(a, c, -b); }
   else if (files.ground.root) step(dt, now);
   else { me.yaw -= dt * .03; camera.rotation.set(.02, me.yaw, 0); }         // until the house is there, the view from it
+  glow.uniforms.breath.value = CALM ? .92 : .86 + .14 * Math.sin(now / 1000 * 1.6);
   renderer.info.reset(); renderer.render(scene, camera);
   if (sky.visible) mark('firstFrame');
   if (onFrame) { const f = onFrame; onFrame = null; f(); }
@@ -365,42 +516,47 @@ function step(dt, now) {
     x += stick.x; y += stick.y; me.yaw += turn * 1.7 * dt;
   }
   if (shut && !busy && !x && !y) shut = false;
-  if (!walking || busy || shut) x = y = 0;
+  if (!walking || busy || shut || photo.open) x = y = 0;
   const n = Math.max(1, Math.hypot(x, y)), v = WALK[me.area] * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN : 1) * (me.area === 'house' && me.z > .2 && me.z < first - .15 ? .6 : 1);
   const s = Math.sin(me.yaw), c = Math.cos(me.yaw), ease = inVR ? 30 : 9;                          // slower on the stairs
   speed.x = damp(speed.x, (x * c - y * s) / n * v, ease, dt); speed.y = damp(speed.y, (x * s + y * c) / n * v, ease, dt);
   if (Math.hypot(speed.x, speed.y) < .01 && !x && !y) speed.x = speed.y = 0;
   const ox = me.x, oy = me.y, oz = me.z, oh = me.head; if (speed.x || speed.y) areas[me.area].nav.walk(me, speed.x * dt, speed.y * dt);
   if (me.area === 'house' && !files.first.root && me.z > .7 && !held) {          // nobody climbs to a floor that is not there yet
-    Object.assign(me, { x: ox, y: oy, z: oz, head: oh }); speed.x = speed.y = 0; if (!files.first.waited) load('first').catch(e => { $('loading').hidden = true; say('The first floor could not be loaded. Try the stairs again.', 6); console.error(e); });
+    Object.assign(me, { x: ox, y: oy, z: oz, head: oh }); speed.x = speed.y = 0; if (!files.first.waited) load('first').catch(e => { $('loading').hidden = true; say('The first floor could not be loaded. Try the stairs again.', 6, true); console.error(e); });
   }
-  if (me.area === 'house') show(me); if (walking && now > looked) { looked = now + 250; ahead(); }
+  if (me.area === 'house') show(me); if (walking && now > looked && !photo.open) { looked = now + 250; ahead(); }
 
   const roof = me.z + me.head - .12;                        // the ceiling itself, less a hand: the feet follow the steps softly, the head must not
   me.foot = damp(me.foot, me.z, 11, dt); const eye = Math.min(me.eyeHeight, roof - me.foot); me.eye = damp(me.eye, eye, eye < me.eye ? 24 : 9, dt);
-  if (inVR) { rig.position.x += me.x - ox; rig.position.z -= me.y - oy; rig.position.y = me.foot; }
-  else { rig.position.set(me.x, 0, -me.y); rig.rotation.y = 0; camera.position.set(0, me.foot + me.eye, 0); camera.rotation.set(me.pitch, me.yaw, 0); }
+  const p = photo.open, g = photo.glide, over = (a, b) => p ? a + (b - a) * g : a;      // from the visitor's eye to the camera's
+  if (inVR) { if (!photo.full) { rig.position.x += me.x - ox; rig.position.z -= me.y - oy; rig.position.y = me.foot; } }
+  else { rig.position.set(over(me.x, p?.x), 0, -over(me.y, p?.y)); rig.rotation.y = 0; camera.position.set(0, over(me.foot + me.eye, p?.eye_z), 0); camera.rotation.set(me.pitch, me.yaw, 0); }
+  if (!p && !busy && now > photo.sought) { photo.sought = now + 120; seek(); label(); }
+  if (plate.visible) carryPlate(dt);
 
   const height = me.foot + (inVR ? camera.position.y : me.eye), up = sky.material.uniforms.up;
   up.value = sky.material.uniforms.first.value ? damp(up.value, height > storey ? 1 : 0, 8, dt) : 0;
   swing(dt);
 
-  if (walking && !busy) for (const d of doors) {
+  const words = photo.near && !p && !busy && !inVR ? [`${HAND ? 'Photograph' : 'Space'}: ${HAND ? '' : 'the photograph taken here, '}${photo.near.pictures[0].place}, ${taken(photo.near.pictures[0])}`] : [];
+  if (walking && !busy && !p) for (const d of doors) {
     if (d.from !== me.area || Math.abs(me.z - d.z) > .7) continue;
     const away = (d.x - me.x) * d.in[0] + (d.y - me.y) * d.in[1], side = Math.abs((d.x - me.x) * d.in[1] - (d.y - me.y) * d.in[0]);
     if (away < -.1 || away > 1.3 || side > d.half + .1) continue;
     const looking = -Math.sin(me.yaw) * d.in[0] + Math.cos(me.yaw) * d.in[1];
     if (away < .47 && speed.x * d.in[0] + speed.y * d.in[1] > .25) { $('hint').classList.remove('on'); pass(d); break; }
-    if (looking > .6 && !inVR) say(d.text, .3);
+    if (looking > .6 && !inVR) words.unshift(d.text);
   }
+  if (words.length && walking && !busy) say(words.join('. '), .3);
   if (performance.now() > said) $('hint').classList.remove('on');
 }
 
 // for viewer/test and for looking things up in the console
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
-  THREE, me, timing, areas, files, pictures, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
-  put, pass, home, load, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  THREE, me, timing, areas, files, pictures, photo, shells, plate, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
+  put, pass, home, load, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
 };
