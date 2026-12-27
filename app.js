@@ -1,0 +1,422 @@
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md.
+import * as THREE from './vendor/three.module.js';
+import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
+import { Nav, BODY } from './nav.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('view'), start = $('start'), walkButton = $('walk'), vrButton = $('vr');
+const ASSETS = document.querySelector('meta[name=assets]').content;
+$('asleep').remove();
+
+const WALK = { house: 1.15, outside: 1.7 }, RUN = 2.2;      // m/s, and how many times faster with Shift
+const RAD = Math.PI / 180;
+const timing = {};                                          // milliseconds after the page was asked for
+const mark = k => { timing[k] ??= Math.round(performance.now()); };
+const pause = () => new Promise(r => setTimeout(r));
+const HAND = matchMedia('(pointer: coarse)').matches;       // a phone, a tablet or a headset: less memory, smaller caches
+const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
+
+// ---------------------------------------------------------------- the renderer and what is always there
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) { fail('This computer or browser cannot show 3D pictures (WebGL 2 is missing or switched off).', e); }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.NoToneMapping;                 // the light is painted in
+renderer.xr.enabled = true;
+renderer.xr.setReferenceSpaceType('local-floor');
+renderer.info.autoReset = false;
+
+// three.js leaves out what lies outside the picture by a ball round each mesh; a box fits a wall or a shelf far better
+const ball = THREE.Frustum.prototype.intersectsObject, box = new THREE.Box3();
+THREE.Frustum.prototype.intersectsObject = function (o) { const b = o.geometry?.boundingBox; return ball.call(this, o) && (!b || this.intersectsBox(box.copy(b).applyMatrix4(o.matrixWorld))); };
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, 1, .05, 200);
+camera.rotation.order = 'YXZ';
+const rig = new THREE.Group();                              // stands on the floor under the visitor; turned only in VR
+rig.add(camera); scene.add(rig);
+
+// The sky is read straight from the equirect picture for every pixel: no cube map, no loss of sharpness.
+// u = 0.5 looks along +x of the house and +y (glTF -z) lies a quarter to the left, as world.json records.
+const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { ground: { value: null }, first: { value: null }, up: { value: 0 } },
+  vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+  fragmentShader: `varying vec3 d; uniform sampler2D ground, first; uniform float up;
+    void main() {
+      vec3 n = normalize(d); vec2 uv = vec2(atan(n.z, n.x) / 6.28318530718 + .5, .5 - asin(clamp(n.y, -1., 1.)) / 3.14159265359);
+      gl_FragColor = vec4(mix(texture2D(ground, uv).rgb, texture2D(first, uv).rgb, up), 1.);
+      #include <colorspace_fragment>
+    }`,
+}));
+sky.frustumCulled = false; sky.renderOrder = 1000; sky.visible = false; scene.add(sky);
+
+// a dark sheet before the eyes, for the change of area; drawn in the scene so that it works in the headset too
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
+  vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform float a; void main() { gl_FragColor = vec4(.02, .025, .022, a); }',
+}));
+veil.frustumCulled = false; veil.renderOrder = 2000; veil.visible = false; scene.add(veil);
+
+function resize() { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 78 : 65; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+canvas.addEventListener('webglcontextlost', () => fail('The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.'));
+
+// ---------------------------------------------------------------- loading
+
+function fail(text, error) {
+  start.classList.remove('gone'); $('progress').className = 'failed'; $('progress').querySelector('span').textContent = text;
+  walkButton.disabled = true; throw error ?? new Error(text);
+}
+
+// the bar on the start page, or the small one while walking
+function progress(share, text) {
+  const box = start.classList.contains('gone') ? $('loading') : $('progress');
+  if (box === $('loading')) box.hidden = share >= 1; else box.classList.toggle('done', share >= 1);
+  box.querySelector('progress').value = share; box.querySelector('span').textContent = text;
+}
+
+// a line that breaks, or a small server that is busy for a moment, gets a second and a third try
+async function bytes(file, told) {
+  for (let n = 0; ; n++) try { return await fetched(file, told); } catch (e) { if (n === 2 || !(e instanceof TypeError)) throw e; await new Promise(r => setTimeout(r, 400 * (n + 1))); }
+}
+async function fetched(file, told = () => {}) {
+  const r = await fetch(file);
+  if (!r.ok) throw new Error(`${file}: ${r.status} ${r.statusText}`);
+  let all = new Uint8Array(+r.headers.get('content-length') || 1 << 20), got = 0; const total = +r.headers.get('content-length') || 0;       // straight into its final place: the file lies in memory only once
+  for (const reader = r.body.getReader(); ;) {
+    const { done, value } = await reader.read(); if (done) break;
+    if (got + value.length > all.length) { const more = new Uint8Array(Math.max(got + value.length, all.length * 2)); more.set(all.subarray(0, got)); all = more; }       // a host that packs the file once more tells too small a length
+    all.set(value, got); got += value.length; told(total ? Math.min(1, got / total) : 0);
+  }
+  return got === all.length ? all.buffer : all.buffer.slice(0, got);
+}
+
+// The pictures come as KTX2 (Basis Universal). Workers turn them into what this graphics card keeps compressed: ASTC and ETC2 on
+// phones, headsets and Macs, BC7 on PCs. A card that knows none of these gets plain pixels, and then half the size, so that it takes no more memory.
+const ktx2 = new KTX2Loader().setWorkerLimit(HAND ? 2 : 4).detectSupport(renderer);
+ktx2.init = () => ktx2.transcoderPending ??= bytes('vendor/basis_transcoder.wasm').then(wasm => ktx2.workerPool.setWorkerCreator(() => {       // the worker is a file of its own; scripts/vendor.sh says why
+  const worker = new Worker('vendor/basis_worker.js'), transcoderBinary = wasm.slice(0); worker.postMessage({ type: 'init', config: ktx2.workerConfig, transcoderBinary }, [transcoderBinary]); return worker;
+}));
+const pictures = new Map();                                 // texture -> { bytes in graphics memory, format }, for the report
+const SHARP = Math.min(HAND ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
+async function picture(buffer, prepare) {
+  const t = await new Promise((done, failed) => ktx2.parse(buffer, done, failed));
+  if (t.format === THREE.RGBAFormat && t.mipmaps.length > 1 && Math.max(t.image.width, t.image.height) > 1024) { t.mipmaps.shift(); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
+  t.colorSpace = THREE.SRGBColorSpace; prepare(t); renderer.initTexture(t);
+  pictures.set(t, { bytes: t.mipmaps.reduce((n, m) => n + m.data.byteLength, 0), format: t.format }); for (const m of t.mipmaps) m.data = null;       // the card has it
+  return t;
+}
+const skyPicture = async (file, told) => picture(await bytes(ASSETS + file, told), t => { t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; });
+
+// hands the pictures of a GLB to the graphics card as they are ready, a few at a time, instead of holding them all until the last one is there
+const hang = (atOnce, told) => parser => {
+  let free = atOnce, done = 0; const waiting = [], all = parser.json.textures.length;
+  return { name: 'KHR_texture_basisu', async loadTexture(i) {
+    const { extensions, sampler } = parser.json.textures[i], { bufferView } = parser.json.images[extensions.KHR_texture_basisu.source], wrap = parser.json.samplers[sampler].wrapS === 33071 ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    if (free) free--; else await new Promise(r => waiting.push(r));
+    try { return await picture(await parser.getDependency('bufferView', bufferView), t => { t.wrapS = t.wrapT = wrap; t.anisotropy = SHARP; }); }
+    finally { told(++done, all); await pause(); if (waiting.length) waiting.shift()(); else free++; }
+  } };
+};
+
+async function model({ file, what, tell }) {
+  let got = await bytes(ASSETS + file, s => tell(s * .8, `Fetching ${what}, ${Math.round(s * 100)} %`));
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.register(hang(HAND ? 2 : 4, (n, all) => tell(.8 + .17 * n / all, `Hanging the pictures, ${n} of ${all}`)));
+  tell(.8, `Opening ${what}`); const opened = loader.parseAsync(got, ''); got = null;
+  const root = (await opened).scene, meshes = []; ktx2.workerPool.dispose();      // the workers' memory goes back; new ones start with the next file
+  root.updateMatrixWorld(true);
+  root.traverse(o => {
+    o.matrixAutoUpdate = false;
+    if (!o.isMesh) return;
+    o.material.forceSinglePass = true; if (o.material.alphaTest) o.material.alphaToCoverage = true;       // soft edges on the leaves instead of flicker
+    meshes.push(o);
+    for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a.onUpload(function () { this.array = null; });
+  });
+  root.matrixWorldAutoUpdate = false;
+  // draw everything once into a stamp, so that no first glance has to wait for a mesh
+  tell(.98, 'Nearly there'); await pause();
+  const stamp = new THREE.WebGLRenderTarget(8, 8), hidden = scene.children.map(o => o.visible); scene.children.forEach(o => { o.visible = false; });
+  root.traverse(o => { o.frustumCulled = false; }); scene.add(root); renderer.setRenderTarget(stamp); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  root.traverse(o => { o.frustumCulled = true; }); root.visible = false; scene.children.forEach((o, i) => { if (i < hidden.length) o.visible = hidden[i]; }); stamp.dispose();
+  return { root, meshes };
+}
+
+// ---------------------------------------------------------------- the world and the visitor
+
+let world, see, doors, storey, first, busy = true, walking = false, shut = false;
+const areas = {};                                           // house, outside: { nav, near, far }
+const files = { ground: { area: 'house', what: 'the house' }, first: { area: 'house', what: 'the first floor' }, outside: { area: 'outside', what: 'the farmyard' } };       // and file, root, meshes, loading
+const me = { area: 'house', x: 0, y: 0, z: 0, head: 2.5, yaw: 0, pitch: 0, foot: 0, eye: 1.66 };     // z: the floor under the feet; foot and eye follow it softly
+const facing = (fx, fy) => Math.atan2(-fx, fy);             // yaw that looks along (fx, fy) of the house
+
+async function describe() {
+  const json = async file => JSON.parse(new TextDecoder().decode(await bytes(file)));
+  world = await json(ASSETS + 'world.json'); const nav = (await json('nav/nav.json')).areas, maps = await bytes('nav/nav.bin'), A = world.areas, D = world.doors; see = await json('nav/see.json');
+  for (const l of see.layers) l.bits = Uint8Array.from(atob(l.mask), c => c.charCodeAt(0)); for (const [k, f] of Object.entries(files)) f.file = world.areas[k].glb;
+  first = A.first.floor_z; storey = first;
+  areas.house = { nav: new Nav(nav.house, maps), near: .05, far: 200 };
+  areas.outside = { nav: new Nav(nav.outside, maps), near: .1, far: Math.max(4000, A.outside.camera_far_at_least) };
+  me.eyeHeight = world.eye_height.value;
+
+  // where the two models meet. in: the way one walks through; at: where one comes out, and what one looks at
+  const f = D.front_door, v = D.veranda_door, [vx, vy, vz] = v.house.centre.house_xyz, deck = A.outside.veranda.house_xyz;
+  const place = (p, face) => ({ x: p.house_xyz[0], y: p.house_xyz[1], z: p.house_xyz[2] - me.eyeHeight, yaw: facing(face[0], face[1]) });
+  doors = [
+    { from: 'house', to: 'outside', text: 'Walk on to step outside', x: f.house.centre.house_xyz[0], y: f.house.centre.house_xyz[1], z: 0, in: [-1, 0], half: f.house.size.width / 2, at: place(A.outside.spawn, A.outside.spawn.facing_house) },
+    { from: 'outside', to: 'house', text: 'Walk on to go in', x: f.outside.centre.house_xyz[0], y: f.outside.centre.house_xyz[1], z: A.outside.floor_plates[0].z, in: [1, 0], half: f.outside.size.width / 2, at: place(A.ground.spawn, [1, 0]) },
+    { from: 'house', to: 'outside', text: 'Walk on to step out on the veranda', x: vx, y: vy, z: first, in: [-1, 0], half: v.house.size.width / 2, at: place(A.outside.veranda, A.outside.veranda.facing_house) },
+    { from: 'outside', to: 'house', text: 'Walk on to go in', x: v.outside.wall_x, y: deck[1], z: v.outside.deck_z, in: [1, 0], half: v.house.size.width / 2, at: { x: vx + .85, y: vy, z: first, yaw: facing(1, 0) } },
+  ];
+}
+
+function put(area, { x, y, z, yaw, pitch = 0 }, anywhere = false) {
+  const a = areas[area], q = a.nav.stand(x, y, z) ?? (anywhere ? { x, y, z, head: 2.5 } : null);
+  if (!q) throw new Error(`no room to stand at ${area} ${x}, ${y}, ${z}`);
+  me.area = area; Object.assign(me, q, { yaw, pitch, foot: q.z, eye: Math.min(me.eyeHeight, q.head - .12) });
+  for (const f of Object.values(files)) if (f.root) f.root.visible = f.area === area;
+  show(me);
+  sky.visible = area === 'house'; sky.material.uniforms.up.value = me.foot + me.eye > storey ? 1 : 0;
+  camera.near = a.near; camera.far = a.far; camera.updateProjectionMatrix(); vr.align = true; speed.x = speed.y = 0;
+}
+
+// One file after the other, so that no two are unpacked at once. Fetched ahead, it says nothing; as soon as somebody waits for it, the bar shows.
+let queue = Promise.resolve();
+function load(name, ahead = false) {
+  const f = files[name]; if (!ahead && !f.root) { f.waited = true; progress(...f.state ?? [0, `Fetching ${f.what}`]); }
+  return f.loading ??= queue = queue.catch(() => {}).then(async () => {
+    try {
+      if (name === 'first') sky.material.uniforms.first.value = await skyPicture(world.skyboxes.first.file);       // what its windows look out on
+      const m = await model({ ...f, tell: (...state) => { f.state = state; if (f.waited) progress(...state); } }); Object.assign(f, m); f.root.visible = me.area === f.area; shown = []; show(me); mark(name + 'Ready');
+      if (f.waited) progress(1, '');
+    } catch (e) { f.loading = f.state = null; f.waited = false; throw e; }
+  });
+}
+
+// Only the meshes that can be seen from here are drawn (nav/see.json, made by electron/see.js).
+let shown = [], soon = false;
+function show({ x, y, z }) {
+  if (me.area !== 'house') return;
+  const l = see.layers[z < 1.5 ? 0 : 1], c = Math.floor((x - l.x0) / l.cell), r = Math.floor((l.y1 - y) / l.cell), i = c < 0 || r < 0 || c >= l.w || r >= l.h ? -1 : r * l.w + c;
+  soon = i >= 0 && l.soon[i] === '1';
+  if (i === shown[0] && l === shown[1]) return; shown = [i, l];
+  const seen = n => !any || !!(l.bits[i * see.bytes + (n >> 3)] >> (n & 7) & 1), any = i >= 0 && l.bits.subarray(i * see.bytes, (i + 1) * see.bytes).some(b => b);
+  for (const [name, from] of Object.entries(see.start)) for (const o of files[name].meshes ?? []) if (o.userData.room !== 'leaf') o.visible = seen(from + o.userData.id);
+  lid.visible = false; if (!files.first.root) for (let n = see.start.first; n < see.count && !lid.visible; n++) lid.visible = seen(n);
+}
+// until the first floor is there, a dark ceiling closes the stairwell
+const lid = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), new THREE.MeshBasicMaterial({ color: 0x1c1712, side: THREE.DoubleSide })); lid.rotation.x = -Math.PI / 2; lid.position.set(0, 2.262, 2.2); lid.visible = false; scene.add(lid);
+
+// what will be needed after a few steps is fetched now: the first floor at the stairs or when somebody makes for them, the farmyard when somebody makes for a door
+const STAIRS = [.82, -1.5];                                 // their foot, beside the leaf
+function ahead() {
+  const quietly = name => { if (files[name].loading) return; load(name, true).catch(e => console.warn(e)); };
+  const towards = (x, y, within) => { const dx = x - me.x, dy = y - me.y, far = Math.hypot(dx, dy) || 1; return far < within ? (-Math.sin(me.yaw) * dx + Math.cos(me.yaw) * dy) / far : -1; };
+  if (me.area === 'house' && (soon || me.z > 1.5 || towards(...STAIRS, 1.7) > .8)) quietly('first');
+  if (!files.outside.root) for (const d of doors) {
+    if (d.from !== 'house' || Math.abs(me.z - d.z) > .7) continue;
+    if (towards(d.x, d.y, 2.6) < .5) continue;
+    const p = { ...me }; for (let n = 0; n < 60; n++) { const dx = d.x - p.x, dy = d.y - p.y, far = Math.hypot(dx, dy); if (far < .5) { quietly('outside'); break; } areas.house.nav.walk(p, dx / far * .05, dy / far * .05); }       // not through a wall
+  }
+}
+
+async function veiled(to, seconds) {
+  const u = veil.material.uniforms.a, from = u.value, t0 = performance.now(); veil.visible = true;
+  for (let t = 0; t < 1;) { await new Promise(r => { onFrame = r; }); t = Math.min(1, (performance.now() - t0) / 1000 / seconds); u.value = from + (to - from) * t; }
+  veil.visible = to > 0;
+}
+let onFrame = null;
+
+async function pass(door) {
+  busy = true; shut = true;                                 // stand still, and do not walk straight back with the key still down
+  try {
+    for (const f of door.to === 'outside' ? ['outside'] : door.at.z > 1.5 ? ['ground', 'first'] : ['ground']) if (!files[f].root) await load(f);          // one still sees the room one stands in, with a bar below
+    await veiled(1, .3); put(door.to, door.at); mark(door.to + 'Entered'); await veiled(0, .45);
+  } catch (e) { $('loading').hidden = true; veil.visible = false; veil.material.uniforms.a.value = 0; say('The other side could not be loaded. Try the door again.', 6); console.error(e); }
+  busy = false;
+}
+
+async function home() {
+  if (busy) return;
+  busy = true; await veiled(1, .2); put('house', homePlace()); await veiled(0, .3); busy = false;
+}
+const homePlace = () => doors[1].at;
+
+// The leaf between hall and kitchen serves two ways and stands in one of them: it swings as in the film (HOUSE.md section 3).
+const leaf = { pin: [1.234, -1.377], rest: 57, stairs: 25, kitchen: 86, angle: 57, node: null };
+function swing(dt) {
+  if (!leaf.node) return;
+  const dx = me.x - leaf.pin[0], dy = me.y - leaf.pin[1]; let to = leaf.rest;
+  if (me.area === 'house' && Math.hypot(dx, dy) < 1.9 && me.z < 1.5) {
+    if (me.z > .15 || (dx < 0 && dy < -.05)) to = leaf.stairs;
+    else if (dx > .05) to = leaf.kitchen;
+    else {
+      const look = [-Math.sin(me.yaw), Math.cos(me.yaw)], towards = (x, y) => (look[0] * (x - me.x) + look[1] * (y - me.y)) / Math.hypot(x - me.x, y - me.y);
+      const k = towards(1.55, -1.0) + (leaf.to === leaf.kitchen ? .08 : 0), s = towards(.87, -2.1) + (leaf.to === leaf.stairs ? .08 : 0);
+      if (Math.max(k, s) > .55) to = k > s ? leaf.kitchen : leaf.stairs;
+    }
+  }
+  leaf.to = to;
+  if (Math.abs(to - leaf.angle) < .05) return;
+  leaf.angle += THREE.MathUtils.clamp(to - leaf.angle, -110 * dt, 110 * dt);
+  leaf.node.quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, leaf.angle * RAD); leaf.node.updateMatrix(); leaf.node.updateMatrixWorld(true);
+}
+
+// ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
+
+const keys = new Set(), stick = { x: 0, y: 0 }, speed = { x: 0, y: 0 };
+const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] }, TURNS = { ArrowLeft: 1, ArrowRight: -1 };
+addEventListener('keydown', e => {
+  if (!walking || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Home' || e.code === 'KeyH') { e.preventDefault(); home(); }
+  if (e.code in MOVES || e.code in TURNS || e.code.startsWith('Shift')) { e.preventDefault(); keys.add(e.code); if (!e.repeat && !busy) shut = false; }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+function look(dx, dy, k) { me.yaw -= dx * k; me.pitch = THREE.MathUtils.clamp(me.pitch - dy * k, -85 * RAD, 85 * RAD); }
+const locked = () => document.pointerLockElement === canvas;
+async function lock() { if (matchMedia('(pointer: fine)').matches) try { await canvas.requestPointerLock(); } catch { say('Drag to look round', 5); } }
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  if (!walking || locked() || drag) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer already gone */ } canvas.classList.add('dragging');
+});
+canvas.addEventListener('pointermove', e => {
+  if (!walking) return;
+  if (locked()) { look(e.movementX, e.movementY, .0022); return; }
+  if (drag?.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
+  look(-dx, -dy, camera.fov * RAD / innerHeight * 1.25);    // the picture follows the finger
+});
+const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.far < 5 && e.type === 'pointerup' && e.pointerType === 'mouse'; drag = null; canvas.classList.remove('dragging'); if (click) lock(); };
+canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
+document.addEventListener('pointerlockchange', () => { if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
+
+const ring = $('stick'), knob = ring.firstElementChild;
+const push = e => { const b = ring.getBoundingClientRect(), r = b.width / 2, x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${stick.x * r * .6}px, ${-stick.y * r * .6}px)`; };
+ring.addEventListener('pointerdown', e => { ring.setPointerCapture(e.pointerId); push(e); });
+ring.addEventListener('pointermove', e => { if (ring.hasPointerCapture(e.pointerId)) push(e); });
+for (const k of ['pointerup', 'pointercancel']) ring.addEventListener(k, () => { stick.x = stick.y = 0; knob.style.transform = ''; });
+
+let said = 0;
+function say(text, seconds) { $('hint').textContent = text; $('hint').classList.add('on'); said = performance.now() + seconds * 1000; }
+
+// ---------------------------------------------------------------- the headset
+
+const vr = { wait: 0, align: false, turned: false, pressed: false, head: new THREE.Vector3(), way: new THREE.Vector3() };
+async function askVR() {
+  if (!navigator.xr || !await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return;
+  vrButton.hidden = false;
+  vrButton.addEventListener('click', async () => {
+    try {
+      const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
+      s.addEventListener('end', () => { rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); });
+      vr.wait = 3; await renderer.xr.setSession(s); walking = true; start.classList.add('gone');
+    } catch (e) { progress(1, 'The headset did not answer. Try again.'); console.error(e); }
+  });
+}
+// the headset moves the camera inside the rig; the rig follows walking and turning. Returns the push of the left thumbstick
+function headset() {
+  const h = camera.position; vr.way.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  if (vr.wait) { vr.wait--; vr.align = true; return [0, 0]; }                      // the first frames still carry the pose of the flat page
+  if (vr.align) { vr.align = false; rig.rotation.y = me.yaw - Math.atan2(-vr.way.x, -vr.way.z); rigUnderHead(); }
+  const c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y), hx = rig.position.x + c * h.x + s * h.z, hz = rig.position.z - s * h.x + c * h.z;
+  areas[me.area].nav.walk(me, hx - me.x, -hz - me.y);       // steps taken in the real room; the map only takes note
+  me.yaw = rig.rotation.y + Math.atan2(-vr.way.x, -vr.way.z);
+  let x = 0, y = 0;
+  for (const i of renderer.xr.getSession().inputSources) {
+    const a = i.gamepad?.axes; if (!a) continue;
+    const ax = a[2] ?? a[0] ?? 0, ay = a[3] ?? a[1] ?? 0;
+    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; }
+    else {
+      if (Math.abs(ax) > .7 && !vr.turned) { vr.turned = true; const px = hx, pz = hz; rig.rotation.y -= Math.sign(ax) * 30 * RAD; me.yaw -= Math.sign(ax) * 30 * RAD; const c2 = Math.cos(rig.rotation.y), s2 = Math.sin(rig.rotation.y); rig.position.x = px - (c2 * h.x + s2 * h.z); rig.position.z = pz - (-s2 * h.x + c2 * h.z); }
+      if (Math.abs(ax) < .4) vr.turned = false;
+      const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.pressed) home(); vr.pressed = b;      // A: back to the front door
+    }
+  }
+  return [x, y];
+}
+function rigUnderHead() { const h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y); rig.position.x = me.x - (c * h.x + s * h.z); rig.position.z = -me.y - (-s * h.x + c * h.z); }
+
+// ---------------------------------------------------------------- every frame
+
+let last = 0;
+function tick(now) {
+  if (!files.ground.root && now - last < 30) return;        // while loading: the sky turns slowly and leaves the machine to the loader
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (held) { const [x, y, z] = held.eye, [a, b, c] = held.target; rig.position.set(0, 0, 0); camera.position.set(x, z, -y); camera.lookAt(a, c, -b); }
+  else if (files.ground.root) step(dt, now);
+  else { me.yaw -= dt * .03; camera.rotation.set(.02, me.yaw, 0); }         // until the house is there, the view from it
+  renderer.info.reset(); renderer.render(scene, camera);
+  if (sky.visible) mark('firstFrame');
+  if (onFrame) { const f = onFrame; onFrame = null; f(); }
+}
+
+let looked = 0;
+function step(dt, now) {
+  const inVR = renderer.xr.isPresenting; let x = 0, y = 0, turn = 0;
+  if (inVR) [x, y] = headset();
+  else {
+    for (const k of keys) { if (MOVES[k]) { x += MOVES[k][0]; y += MOVES[k][1]; } turn += TURNS[k] ?? 0; }
+    x += stick.x; y += stick.y; me.yaw += turn * 1.7 * dt;
+  }
+  if (shut && !busy && !x && !y) shut = false;
+  if (!walking || busy || shut) x = y = 0;
+  const n = Math.max(1, Math.hypot(x, y)), v = WALK[me.area] * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN : 1) * (me.area === 'house' && me.z > .2 && me.z < first - .15 ? .6 : 1);
+  const s = Math.sin(me.yaw), c = Math.cos(me.yaw), ease = inVR ? 30 : 9;                          // slower on the stairs
+  speed.x = damp(speed.x, (x * c - y * s) / n * v, ease, dt); speed.y = damp(speed.y, (x * s + y * c) / n * v, ease, dt);
+  if (Math.hypot(speed.x, speed.y) < .01 && !x && !y) speed.x = speed.y = 0;
+  const ox = me.x, oy = me.y, oz = me.z, oh = me.head; if (speed.x || speed.y) areas[me.area].nav.walk(me, speed.x * dt, speed.y * dt);
+  if (me.area === 'house' && !files.first.root && me.z > .7 && !held) {          // nobody climbs to a floor that is not there yet
+    Object.assign(me, { x: ox, y: oy, z: oz, head: oh }); speed.x = speed.y = 0; if (!files.first.waited) load('first').catch(e => { $('loading').hidden = true; say('The first floor could not be loaded. Try the stairs again.', 6); console.error(e); });
+  }
+  if (me.area === 'house') show(me); if (walking && now > looked) { looked = now + 250; ahead(); }
+
+  const roof = me.z + me.head - .12;                        // the ceiling itself, less a hand: the feet follow the steps softly, the head must not
+  me.foot = damp(me.foot, me.z, 11, dt); const eye = Math.min(me.eyeHeight, roof - me.foot); me.eye = damp(me.eye, eye, eye < me.eye ? 24 : 9, dt);
+  if (inVR) { rig.position.x += me.x - ox; rig.position.z -= me.y - oy; rig.position.y = me.foot; }
+  else { rig.position.set(me.x, 0, -me.y); rig.rotation.y = 0; camera.position.set(0, me.foot + me.eye, 0); camera.rotation.set(me.pitch, me.yaw, 0); }
+
+  const height = me.foot + (inVR ? camera.position.y : me.eye), up = sky.material.uniforms.up;
+  up.value = sky.material.uniforms.first.value ? damp(up.value, height > storey ? 1 : 0, 8, dt) : 0;
+  swing(dt);
+
+  if (walking && !busy) for (const d of doors) {
+    if (d.from !== me.area || Math.abs(me.z - d.z) > .7) continue;
+    const away = (d.x - me.x) * d.in[0] + (d.y - me.y) * d.in[1], side = Math.abs((d.x - me.x) * d.in[1] - (d.y - me.y) * d.in[0]);
+    if (away < -.1 || away > 1.3 || side > d.half + .1) continue;
+    const looking = -Math.sin(me.yaw) * d.in[0] + Math.cos(me.yaw) * d.in[1];
+    if (away < .47 && speed.x * d.in[0] + speed.y * d.in[1] > .25) { $('hint').classList.remove('on'); pass(d); break; }
+    if (looking > .6 && !inVR) say(d.text, .3);
+  }
+  if (performance.now() > said) $('hint').classList.remove('on');
+}
+
+// for viewer/test and for looking things up in the console
+let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
+window.venset = {
+  THREE, me, timing, areas, files, pictures, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
+  put, pass, home, load, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  release() { held = null; shown = []; resize(); },
+  stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
+};
+
+// ---------------------------------------------------------------- begin
+
+walkButton.addEventListener('click', () => { start.classList.add('gone'); document.body.classList.add('walking'); walking = true; canvas.focus(); lock(); });
+renderer.setAnimationLoop(tick);
+
+try {
+  progress(0, 'Fetching the view');
+  await describe();
+  sky.material.uniforms.ground.value = sky.material.uniforms.first.value = await skyPicture(world.skyboxes.ground.file, s => progress(s * .05, 'Fetching the view'));
+  me.yaw = facing(-.35, 1); sky.visible = true;
+  await load('ground');
+  leaf.node = files.ground.root.getObjectByName('Hinge_hall_kitchen');
+  put('house', homePlace()); busy = false; mark('houseReady');
+  walkButton.disabled = false; walkButton.focus(); askVR();
+} catch (e) { if ($('progress').className !== 'failed') fail(`The house could not be loaded (${e.message}).`, e); else throw e; }

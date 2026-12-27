@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Venset</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- nothing may come from anywhere but this folder; the decoders of pictures and meshes are WebAssembly -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:">
+<!-- where world.json, the three models and the sky pictures lie; scripts/pack.sh changes this to data/ in the ship folder -->
+<meta name="assets" content="data/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The house, seen from where you stand"></canvas>
+
+<div id="hint" role="status"></div>
+<div id="loading" hidden><span></span><progress max="1" value="0"></progress></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<main id="start">
+  <h1>Venset</h1>
+  <p class="sub">The farmhouse as it stood in 2020</p>
+  <p class="keys mouse">Look with the mouse. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door.</p>
+  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk.</p>
+  <div class="go">
+    <button id="walk" disabled>Walk in</button>
+    <button id="vr" hidden>Enter VR</button>
+  </div>
+  <div id="progress"><progress max="1" value="0"></progress><span>Starting</span></div>
+  <p id="asleep">The page has not started. If you opened index.html straight from the disk, the browser does not let it read its own files: use the Windows program, or run <code>python3 -m http.server</code> in this folder and open the address it gives.</p>
+</main>
+</body>
+</html>

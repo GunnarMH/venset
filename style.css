@@ -1,0 +1,39 @@
+:root { color-scheme: dark; --ink: #f4efe6; --barn: #a8362a; font: 17px/1.5 Georgia, 'Times New Roman', serif; color: var(--ink); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #26302c; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none; cursor: grab; }
+#view.dragging { cursor: grabbing; }
+
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 6vh 6vw; background: linear-gradient(to top, #111814e6, #11181473 45%, #11181400 75%); transition: opacity .5s; }
+#start.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
+h1 { margin: 0; font-size: clamp(3.2rem, 10vw, 6.5rem); font-weight: 400; line-height: 1; letter-spacing: -.02em; }
+.sub { margin: .4rem 0 1.4rem; font-size: 1.35rem; }
+.keys { margin: 0 0 1.4rem; max-width: 40em; }
+.touch { display: none; }
+.go { display: flex; gap: .8rem; }
+button { font: inherit; font-size: 1.15rem; padding: .7em 1.6em; border: 0; border-radius: 3px; color: #fff; background: var(--barn); cursor: pointer; transition: background .2s, opacity .2s; }
+button:hover:enabled { background: #c04436; }
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+button:disabled { opacity: .45; cursor: default; }
+#vr { background: #3d5a63; }
+#vr:hover:enabled { background: #4c6f7a; }
+#progress { display: flex; align-items: center; gap: .8rem; margin-top: 1.2rem; min-height: 1.6rem; font-size: .95rem; }
+progress { width: 15rem; max-width: 45vw; height: 4px; appearance: none; border: 0; background: #ffffff33; }
+progress::-webkit-progress-bar { background: #ffffff33; }
+progress::-webkit-progress-value { background: var(--ink); }
+progress::-moz-progress-bar { background: var(--ink); }
+#progress.failed { color: #ffb9a8; } #progress.failed progress, #progress.done progress { display: none; }
+/* shows by itself after four seconds unless app.js has taken it away */
+#asleep { max-width: 40em; margin: .6rem 0 0; opacity: 0; animation: wake 0s 4s forwards; }
+@keyframes wake { to { opacity: 1; } }
+
+#hint, #loading { position: fixed; left: 50%; bottom: 5vh; transform: translateX(-50%); padding: .5em 1em; border-radius: 3px; background: #111814b3; pointer-events: none; text-align: center; }
+#hint { opacity: 0; transition: opacity .3s; }
+#hint.on { opacity: 1; }
+#loading { display: flex; white-space: nowrap; gap: .8rem; align-items: center; bottom: 12vh; }
+#loading[hidden] { display: none; }
+
+#stick { position: fixed; left: 28px; bottom: 28px; width: 124px; height: 124px; border: 2px solid #f4efe699; border-radius: 50%; background: #11181459; display: none; touch-action: none; }
+#stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #f4efe6b3; }
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } }
+@media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }
