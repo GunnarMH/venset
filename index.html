@@ -5,7 +5,7 @@
 <title>Venset</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- nothing may come from anywhere but this folder; the decoders of pictures and meshes are WebAssembly -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; frame-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self' blob:; frame-src 'self'">
 <!-- where world.json, the three models and the sky pictures lie; scripts/pack.sh changes this to data/ in the ship folder -->
 <meta name="assets" content="data/">
 <link rel="icon" href="data:,">
@@ -18,13 +18,14 @@
 <div id="hint" role="status"></div>
 <div id="loading" hidden><span></span><progress max="1" value="0"></progress></div>
 <div id="caption" role="status" hidden><b></b><span></span><small></small></div>
-<!-- the one menu; in a headset app.js draws the same three choices in the scene -->
+<!-- the one menu; in a headset app.js draws the same four choices in the scene -->
 <div id="menu">
   <button id="lines" type="button" aria-label="Menu" aria-expanded="false" aria-controls="choices" aria-keyshortcuts="M"></button>
   <div id="choices" role="group" aria-label="Menu" hidden>
     <button id="night" type="button" aria-pressed="false" aria-keyshortcuts="N">Night <kbd aria-hidden="true">N</kbd></button>
     <button id="old" type="button" aria-pressed="false" aria-keyshortcuts="O">Old time <kbd aria-hidden="true">O</kbd></button>
     <button id="family" type="button" aria-haspopup="dialog" aria-keyshortcuts="T">Family tree <kbd aria-hidden="true">T</kbd></button>
+    <button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="L S">Sound <kbd aria-hidden="true">L</kbd></button>
   </div>
 </div>
 <div id="stick" aria-hidden="true"><i></i></div>
@@ -39,14 +40,15 @@
 <main id="start">
   <h1>Venset</h1>
   <p class="sub">The farmhouse as it stood in 2020</p>
-  <p class="keys mouse">Look with the mouse, Esc frees it. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, a round button appears, and Space shows the photograph taken there. The menu at the top holds night, an old photograph's look, and the family tree — N, O and T at any time.</p>
-  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there. The menu at the top holds night, an old photograph's look, and the family tree.</p>
+  <p class="keys mouse">Look with the mouse, Esc frees it. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, a round button appears, and Space shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound — N, O, T and L at any time (L for lyd; S also turns the sound while the menu is open, since S walks backwards).</p>
+  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound.</p>
   <p class="keys" id="vrkeys" hidden>In the headset, X on the left controller opens the menu.</p>
   <div class="go">
     <button id="walk" disabled>Walk in</button>
     <button id="vr" hidden>Enter VR</button>
   </div>
   <div id="progress"><progress max="1" value="0"></progress><span>Starting</span></div>
+  <p id="more"><a href="library.html">The sounds of the house</a></p>
   <p id="asleep">The page has not started. If you opened index.html straight from the disk, the browser does not let it read its own files: use the Windows program, or run <code>python3 -m http.server</code> in this folder and open the address it gives.</p>
 </main>
 </body>

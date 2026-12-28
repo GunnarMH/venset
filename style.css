@@ -22,6 +22,7 @@ progress { width: 15rem; max-width: 45vw; height: 4px; appearance: none; border:
 progress::-webkit-progress-bar { background: #ffffff33; }
 progress::-webkit-progress-value { background: var(--ink); }
 progress::-moz-progress-bar { background: var(--ink); }
+#more { margin: .5rem 0 0; font-size: .95rem; } #more a { color: inherit; opacity: .8; text-underline-offset: .2em; } #more a:hover { opacity: 1; }
 #progress.failed { color: #ffb9a8; } #progress.failed progress, #progress.done progress { display: none; }
 /* shows by itself after four seconds unless app.js has taken it away */
 #asleep { max-width: 40em; margin: .6rem 0 0; opacity: 0; animation: wake 0s 4s forwards; }
@@ -43,7 +44,7 @@ progress::-moz-progress-bar { background: var(--ink); }
 #caption span { font-size: .95rem; }
 #caption small { margin-top: .25em; font-size: .85rem; opacity: .75; }
 
-/* the one menu, upper right: three short lines on dark glass, and beside them the three choices; the look that is on is paper */
+/* the one menu, upper right: three short lines on dark glass, and beside them the three choices; what is on is paper */
 #menu { position: fixed; z-index: 1; right: max(28px, env(safe-area-inset-right)); top: max(3vh, env(safe-area-inset-top)); display: none; flex-direction: row-reverse; align-items: flex-start; gap: .5rem; }
 .walking #menu { display: flex; }
 #menu button { border: 1px solid #f4efe666; background: #111814b3; touch-action: manipulation; }
@@ -66,6 +67,9 @@ progress::-moz-progress-bar { background: var(--ink); }
 #shutter::before { content: ''; position: absolute; inset: 20px; border: 3px solid #fff2d6; border-radius: 50%; background: radial-gradient(#fff2d6 0 18%, transparent 34%); box-shadow: 0 0 12px #fff2d680; }
 .photograph #shutter::before, .photograph #shutter::after { content: ''; position: absolute; inset: 38px 20px; border: 0; border-radius: 2px; background: #fff2d6; box-shadow: none; transform: rotate(45deg); }
 .photograph #shutter::after { transform: rotate(-45deg); }
+/* by the radio: a loudspeaker, and two waves while it plays */
+.radio#shutter::before { inset: 26px 40px 26px 20px; border: 0; border-radius: 0; background: #fff2d6; box-shadow: none; clip-path: polygon(0 32%, 42% 32%, 100% 0, 100% 100%, 42% 68%, 0 68%); }
+.radio.on#shutter::after { content: ''; position: absolute; left: 20px; top: 18px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, transparent 0 9px, #fff2d6 9.5px 11.5px, transparent 12px 17px, #fff2d6 17.5px 19.5px, transparent 20px); clip-path: polygon(50% 50%, 100% 12%, 100% 88%); }
 #next::before { content: ''; position: absolute; left: 16px; top: 18px; width: 16px; height: 16px; border: solid #fff2d6; border-width: 3px 3px 0 0; transform: rotate(45deg); }
 
 /* the family tree, a page over the whole house */
@@ -81,6 +85,8 @@ progress::-moz-progress-bar { background: var(--ink); }
 /* no room beside the open menu: the caption waits until it is shut; and none beside the three lines: the caption goes under them */
 @media (max-width: 960px) { body:has(#choices:not([hidden])) #caption { visibility: hidden; } }
 @media (max-width: 640px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
+/* a phone on its side: the arrow stands beside the round button, not above it, where the menu's four rows reach */
+@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } }
 /* a narrow phone: a warning goes above the stick and the button, not under them */
 @media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

@@ -1,4 +1,4 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks and the radio AUDIO.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
@@ -292,7 +292,7 @@ function put(area, { x, y, z, yaw, pitch = 0 }, anywhere = false) {
   me.area = area; Object.assign(me, q, { yaw, pitch, foot: q.z, eye: Math.min(me.eyeHeight, q.head - .12) });
   show(me); lay();
   sky.material.uniforms.up.value = me.foot + me.eye > storey ? 1 : 0;
-  camera.near = a.near; camera.far = a.far; camera.updateProjectionMatrix(); vr.align = true; speed.x = speed.y = 0;
+  camera.near = a.near; camera.far = a.far; camera.updateProjectionMatrix(); vr.align = true; speed.x = speed.y = 0; foot.x = null;
 }
 
 // what is there to be seen: the area one stands in with its marks, or nothing but the photograph
@@ -421,6 +421,7 @@ function seek() {
     const p = { ...me }; areas[s.area].nav.walk(p, s.at.x - p.x, s.at.y - p.y); if (Math.hypot(p.x - s.at.x, p.y - s.at.y) < .35) { near = s; best = far; }
   }
   photo.near = near; if (photo.kept && !photo.open && photo.kept.spot !== near) forget();
+  radio.near = walking && !!sound.ctx && me.area === 'house' && me.z < 1.5 && Math.hypot(RADIO_AT[0] - me.x, RADIO_AT[1] - me.y) <= RADIO_REACH;
 }
 function forget() { for (const e of ['L', 'R']) if (photo.kept?.[e]) { pictures.delete(photo.kept[e]); photo.kept[e].dispose(); } photo.kept = null; }
 
@@ -463,23 +464,27 @@ async function leave() {
   await dissolve(0, .4); if (run === photo.run) { shut = true; close(); }
 }
 function close() { photo.run++; photo.open = photo.spot = null; photo.full = photo.going = false; photo.glide = 0; for (const s of shells) { s.visible = false; s.material.uniforms.a.value = 0; } if (files.ground.root) { shown = []; show(me); lay(); } busy = false; label(); }
-function toggle() { if (busy || !walking) return; if (photo.open) leave(); else if (photo.near) enter(photo.near, photo.near.pictures[0]); }
+function toggle() { if (busy || !walking) return; if (photo.open) leave(); else if (photo.near) enter(photo.near, photo.near.pictures[0]); else if (radio.near) tune(); }
 function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1)) return; const all = photo.spot.pictures; enter(photo.spot, all[(all.indexOf(photo.open) + 1) % all.length]); }
 
-// At a mark the round button is the whole prompt, on the page and on the headset's plate; words come only inside a photograph
+// At a mark the round button is the whole prompt, on the page and on the headset's plate; words come only inside a photograph. By the radio, where no ring is near, it carries a loudspeaker
 let labelled = '';
 function label() {
-  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
+  const p = photo.open, s = photo.spot ?? photo.near, set = !s && radio.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${set} ${radio.on} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
-  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
-  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : `The photograph taken here: ${s?.pictures[0].place}`);
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s && !set || inVR; $('shutter').classList.toggle('radio', set); $('shutter').classList.toggle('on', set && radio.on); $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
+  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : set ? `Turn the radio ${radio.on ? 'off' : 'on'}` : `The photograph taken here: ${s?.pictures[0].place}`);
   if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
-  plate.visible = inVR && !!s && !panel.visible; if (!plate.visible) return;
+  plate.visible = inVR && (!!s || set) && !panel.visible; if (!plate.visible) return;
   const c = plate.material.map.image.getContext('2d'), words = []; c.clearRect(0, 0, 1024, 256);
   if (p) {
     glass(c, 1024, 256); const line = (text, y, size, ink) => { c.fillStyle = ink; c.textAlign = 'center'; do c.font = `${size}px Georgia, serif`; while (c.measureText(text).width > 960 && --size); c.fillText(text, 512, y); words.push(text); };
     line(p.place, 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(`Trigger: back${many ? '. A: next photograph' : ''}`, 210, 42, '#e9c98f');
-  } else for (const [r, ink, wide] of [[118, '#111814cc'], [118, '#f4efe6', 5], [66, '#fff2d6', 9], [22, '#fff2d6']]) { c.beginPath(); c.arc(512, 128, r, 0, 7); c.fillStyle = c.strokeStyle = ink; c.lineWidth = wide; if (wide) c.stroke(); else c.fill(); }       // the same sign as #shutter
+  } else {                                                  // the same sign as #shutter: a ring, or by the radio the loudspeaker, with two waves while it plays
+    const round = (x, r, ink, wide, from = 0, to = 7) => { c.beginPath(); c.arc(x, 128, r, from, to); c.fillStyle = c.strokeStyle = ink; c.lineWidth = wide; if (wide) c.stroke(); else c.fill(); };
+    round(512, 118, '#111814cc'); round(512, 118, '#f4efe6', 5); if (!set) { round(512, 66, '#fff2d6', 9); round(512, 22, '#fff2d6'); }
+    else { c.beginPath(); for (const [x, y] of [[452, 106], [476, 106], [512, 72], [512, 184], [476, 150], [452, 150]]) c.lineTo(x, y); c.fillStyle = '#fff2d6'; c.fill(); if (radio.on) for (const r of [32, 60]) round(516, r, '#fff2d6', 9, -.85, .85); }
+  }
   plate.userData.words = words.join(' / ');
   plate.material.map.needsUpdate = true;
 }
@@ -491,22 +496,23 @@ function carryPlate(dt) {                                   // follows the head 
 }
 $('shutter').addEventListener('click', () => { shutMenu(); toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
 
-// ---------------------------------------------------------------- the one menu: night, old time, the family tree (MENU.md)
+// ---------------------------------------------------------------- the one menu: night, old time, the family tree, sound (MENU.md)
 
-// Everything the page offers while one walks lies behind the three lines at the upper right. The keys N, O and T do the same at any time, menu or not.
+// Everything the page offers while one walks lies behind the three lines at the upper right. The keys N, O and T do the same at any time, menu or not;
+// S only while the menu is open, for otherwise it walks backwards.
 const menu = $('menu'), lines = $('lines'), choices = $('choices');
 let mouseHeld = false, ours = false;                        // the mouse was looking round when menu or tree was opened; it is the page that lets it go now, not the visitor
 const freeMouse = () => { mouseHeld = locked(); if (mouseHeld) { ours = true; document.exitPointerLock(); } };
 function openMenu() { if (!walking || !choices.hidden || treeBox.open || renderer.xr.isPresenting) return; freeMouse(); choices.hidden = false; lines.setAttribute('aria-expanded', true); }
 function shutMenu(back = true) { if (choices.hidden) return; choices.hidden = true; lines.setAttribute('aria-expanded', false); if (back) { canvas.focus(); if (mouseHeld) lock(); } }       // back: the mouse looks round again if it did before
 const turnMenu = () => { if (renderer.xr.isPresenting) summon(); else if (choices.hidden) openMenu(); else shutMenu(); };
-const CHOICES = [['night', 'Night', () => wearOr('night')], ['old', 'Old time', () => wearOr('old')], ['family', 'Family tree', openTree]];       // the same three on the page and in the headset
+const CHOICES = [['night', 'Night', () => wearOr('night')], ['old', 'Old time', () => wearOr('old')], ['family', 'Family tree', openTree], ['sound', 'Sound', () => hush()]];       // the same four on the page and in the headset
 lines.addEventListener('click', e => { turnMenu(); if (e.detail) canvas.focus(); });      // detail 0: pressed by the keyboard, which then goes on to the choices with Tab
 for (const [id, , act] of CHOICES) $(id).addEventListener('click', e => { act(); if (e.detail && !treeBox.open) canvas.focus(); });
 
-// The headset cannot see the page, so there the three choices are rows on a panel, one metre before the visitor when X calls it. Panel and pointer hang on the
+// The headset cannot see the page, so there the four choices are rows on a panel, one metre before the visitor when X calls it. Panel and pointer hang on the
 // rig, in the metres of the real room: they come along when the stick walks or turns, and stay in their place when the head moves.
-const ROW = 230, EDGE = 26, PANEL = { w: 1024, h: 3 * ROW + 4 * EDGE }, WIDE = .52, rows = CHOICES.map((_, i) => EDGE + i * (ROW + EDGE));       // the picture of the panel in pixels, its breadth in metres
+const ROW = 230, EDGE = 26, PANEL = { w: 1024, h: CHOICES.length * (ROW + EDGE) + EDGE }, WIDE = .52, rows = CHOICES.map((_, i) => EDGE + i * (ROW + EDGE));       // the picture of the panel in pixels, its breadth in metres
 const panel = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, WIDE * PANEL.h / PANEL.w), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: PANEL.w, height: PANEL.h })), transparent: true, depthTest: false, depthWrite: false })));
 panel.material.map.colorSpace = THREE.SRGBColorSpace; panel.rotation.order = 'YXZ'; panel.renderOrder = 1700; panel.visible = false; panel.frustumCulled = false; rig.add(panel);
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0012, 1, 8).rotateX(Math.PI / 2).translate(0, 0, -.5), graded(new THREE.MeshBasicMaterial({ color: 0xfff2d6, transparent: true, opacity: .75, depthTest: false, depthWrite: false })));       // one metre along -z, drawn out to where it ends
@@ -515,7 +521,7 @@ let aimed = -1;                                             // the row the point
 function paint() {
   const c = panel.material.map.image.getContext('2d'); c.clearRect(0, 0, PANEL.w, PANEL.h); glass(c, PANEL.w, PANEL.h); c.textBaseline = 'middle';
   CHOICES.forEach(([id, name], i) => {
-    const y = rows[i], on = id === mood.name, lit = i === aimed; c.beginPath(); c.roundRect(EDGE, y, PANEL.w - 2 * EDGE, ROW, 14); c.fillStyle = on ? lit ? '#fff9e8' : '#f3e8cd' : lit ? '#5d6b62' : '#1c2620'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#b89b62' : '#f4efe666'; c.stroke(); if (lit) { c.beginPath(); c.roundRect(EDGE + 13, y + 13, PANEL.w - 2 * EDGE - 26, ROW - 26, 8); c.lineWidth = 9; c.strokeStyle = on ? '#a8362a' : '#e9a94f'; c.stroke(); }       // a line inside the row, plain at night too
+    const y = rows[i], on = id === 'sound' ? sound.on : id === mood.name, lit = i === aimed; c.beginPath(); c.roundRect(EDGE, y, PANEL.w - 2 * EDGE, ROW, 14); c.fillStyle = on ? lit ? '#fff9e8' : '#f3e8cd' : lit ? '#5d6b62' : '#1c2620'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#b89b62' : '#f4efe666'; c.stroke(); if (lit) { c.beginPath(); c.roundRect(EDGE + 13, y + 13, PANEL.w - 2 * EDGE - 26, ROW - 26, 8); c.lineWidth = 9; c.strokeStyle = on ? '#a8362a' : '#e9a94f'; c.stroke(); }       // a line inside the row, plain at night too
     c.fillStyle = on ? '#3a2618' : '#f4efe6'; c.textAlign = 'left'; c.font = '92px Georgia, serif'; c.fillText(name, 84, y + ROW / 2 + 4); c.textAlign = 'right'; c.font = '50px Georgia, serif'; c.fillText(id === 'family' ? 'leaves VR' : on ? 'on' : '', PANEL.w - 84, y + ROW / 2 + 6);
   });
   panel.material.map.needsUpdate = true;
@@ -558,6 +564,90 @@ $('treeback').addEventListener('click', () => { treeBox.close(); if (mouseHeld) 
 treeBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
 addEventListener('message', e => { if (e.source === treePage.contentWindow && e.data === 'venset:close-tree') treeBox.close(); });      // Esc, pressed inside the page
 
+// ---------------------------------------------------------------- what one hears: steps, boards that creak, the radio (AUDIO.md)
+
+// Nothing is made or fetched before somebody walks in. One's own steps go straight to the ears; a creak comes from its board and the radio from its case, wherever
+// one turns. All of it passes one gain, which the row Sound in the menu shuts and opens.
+const STRIDE = .67, SLACK = .06, STEP = .25, CREAK = .2;    // metres from one footfall to the next, and how far one may sway without walking; how loud, as gains on files that all peak at -3 dB
+const STEPS = [1, 2, 3, 4].map(n => `step_wood_0${n}`), VOICES = [1, 2, 3, 4].map(n => `creak_floor_0${n}`);
+// The boards that creak: x, y, floor, and which of the four voices; a board keeps its own. Off doorways and rings, 1 m inside the room where it is wide enough (AUDIO.md has the measures).
+const CREAK_REACH = .45, CREAK_REST = 6000, CREAKS = [
+  [-5.15, -1.75, .13, 0], [-4, -1.45, -.06, 3], [-2.6, -1.5, -.06, 2],         // living room: by the sofa, two by the television
+  [2.57, -1.53, 0, 1], [3.26, -2.54, 0, 0], [-.54, -.8, 0, 3], [.54, -.8, 0, 1], [.29, 1.34, 0, 2], [-1.36, 1.36, 0, 1],       // kitchen, hall, entry and the small hallway
+  [-2.42, -2.94, 2.26, 0], [-3.39, -2.93, 2.26, 3], [.06, -.72, 2.26, 1], [.16, -1.92, 2.26, 2],        // storage, rose bedroom
+  [-.38, -3.18, 2.27, 3], [.82, -2.98, 2.06, 0], [3.29, -2.49, 2.2, 2], [2.6, -2.33, 2.2, 0],         // landing and the top step of the stairs, red bedroom
+].map(([x, y, z, voice]) => ({ x, y, z, voice, heard: -1e9 }));
+// The set in the corner of the living room: the middle of living.Radio in light/house_light.glb. Sofas and table keep one 2.1 m from it, so its button reaches further than a ring's.
+const RADIO_AT = [-7.589, -3.997, .849], RADIO_REACH = 2.95;
+// gain: brings each record to the same loudness behind the set's own two filters
+const RADIO = [
+  { name: 'The waltzes', tracks: [{ file: 'danube_waves_1914_pietro_deiro.mp3', gain: 2.8 }, { file: 'estellita_waltz_1908_burin_siegel.mp3', gain: 1.6 }] },
+  { name: 'Between stations', tracks: [{ file: 'radio_static_loop.mp3', gain: .6 }] },
+];
+const WALLS = { outside: .25, first: .4, ground: 1 };       // the radio through the wall (-12 dB) and through the floor (-8 dB), besides what the distance takes
+
+const sound = { on: true, ctx: null, master: null, files: {}, steps: 0, metres: 0, creaks: 0, lastStep: null, lastCreak: null, ear: null };       // ear: where the listener is, in house metres
+const radio = { on: false, near: false, station: 0, track: 0, el: null, level: null, wall: null, knob: null, panner: null, behind: 0, run: 0, records: {} };       // near: within reach, whether or not a ring goes before it
+const foot = { x: null, y: 0, z: 0, gone: 0, side: 1 };     // follows the visitor on a leash of SLACK metres; gone: how far since the last footfall
+const fade = (gain, to, seconds) => { const t = sound.ctx.currentTime; gain.cancelScheduledValues(t); gain.setValueAtTime(gain.value, t); gain.linearRampToValueAtTime(to, t + seconds); };
+const placed = ([x, y, z], refDistance, rolloffFactor = 1) => new PannerNode(sound.ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance, rolloffFactor, maxDistance: 12, positionX: x, positionY: z, positionZ: -y });
+
+// by the click on Walk in or Enter VR
+function wake() {
+  if (sound.ctx) { sound.ctx.resume(); return; }
+  let c; try { c = new AudioContext(); } catch (e) { console.warn('no sound here', e); return; }
+  sound.ctx = c; sound.master = new GainNode(c, { gain: +sound.on }); sound.master.connect(c.destination);
+  for (const name of [...STEPS, ...VOICES]) bytes(`audio/${name}.mp3`).then(b => c.decodeAudioData(b)).then(b => { sound.files[name] = b; }).catch(e => console.warn(name, e));
+  // the set: one small loudspeaker in a wooden case
+  const el = radio.el = new Audio(), chain = [new MediaElementAudioSourceNode(c, { mediaElement: el }), new BiquadFilterNode(c, { type: 'highpass', frequency: 220, channelCount: 1, channelCountMode: 'explicit' }), new BiquadFilterNode(c, { type: 'lowpass', frequency: 3800 }),
+    radio.level = new GainNode(c), radio.wall = new GainNode(c), radio.knob = new GainNode(c, { gain: 0 }), radio.panner = placed(RADIO_AT, 1.5, 1.3), sound.master]; chain.reduce((a, b) => a.connect(b));
+  el.load();                                                // Safari lets an element play later if it was touched in a click
+  el.addEventListener('ended', () => { if (radio.on) spin(radio.track + 1).catch(broken); });
+  el.addEventListener('timeupdate', () => { const { tracks } = RADIO[radio.station]; if (tracks.length > 1 && el.duration - el.currentTime < 30) record(tracks[(radio.track + 1) % tracks.length].file).catch(() => {}); });
+}
+function hush(on = !sound.on) { sound.on = on; $('sound').setAttribute('aria-pressed', on); if (sound.ctx) fade(sound.master.gain, +on, .08); if (panel.visible) paint(); }
+
+function play(name, gain, rate, out) {
+  const buffer = sound.files[name]; if (!buffer) return false;       // not here yet
+  const s = new AudioBufferSourceNode(sound.ctx, { buffer, playbackRate: rate }); s.connect(new GainNode(sound.ctx, { gain })).connect(out).connect(sound.master); s.onended = () => out.disconnect(); s.start(); return true;
+}
+const stray = by => 1 + by * (2 * Math.random() - 1);
+// one footfall for every stride of the way. What is measured is a point drawn after the visitor on a short leash: a head that sways on the spot, as in a headset, does not move it
+function tread(now) {
+  if (!walking || busy || !sound.ctx || me.area !== 'house' || photo.open || document.hidden && !renderer.xr.isPresenting) { foot.x = null; return; }
+  if (foot.x === null) { Object.assign(foot, { x: me.x, y: me.y, z: me.z, gone: 0 }); return; }
+  const dx = me.x - foot.x, dy = me.y - foot.y, dz = me.z - foot.z, far = Math.hypot(dx, dy, dz), by = far - SLACK; if (by <= 0) return;
+  foot.x += dx / far * by; foot.y += dy / far * by; foot.z += dz / far * by; foot.gone += by; sound.metres += by; if (foot.gone < STRIDE) return; foot.gone %= STRIDE; foot.side = -foot.side;
+  let n; do n = Math.floor(Math.random() * 4); while (n === sound.lastStep);
+  if (play(STEPS[n], STEP * 10 ** (Math.random() * .2 - .1), stray(.04), new StereoPannerNode(sound.ctx, { pan: renderer.xr.isPresenting ? 0 : .15 * foot.side }))) { sound.steps++; sound.lastStep = n; }
+  let board = null, best = CREAK_REACH; for (const b of CREAKS) { const far = Math.hypot(b.x - me.x, b.y - me.y); if (far <= best && Math.abs(b.z - me.z) < .4) { best = far; board = b; } }
+  if (board && now - board.heard > CREAK_REST && play(VOICES[board.voice], CREAK, stray(.05), placed([board.x, board.y, board.z], 1.7))) { board.heard = now; sound.creaks++; sound.lastCreak = CREAKS.indexOf(board); }
+}
+// the ears are where the picture was taken from, in a headset too
+function listen() {
+  if (!sound.ctx) return; const l = sound.ctx.listener, m = camera.matrixWorld.elements, at = [m[12], m[13], m[14]], way = [-m[8], -m[9], -m[10], m[4], m[5], m[6]]; sound.ear = [m[12], -m[14], m[13]];
+  if (l.positionX) ['positionX', 'positionY', 'positionZ', 'forwardX', 'forwardY', 'forwardZ', 'upX', 'upY', 'upZ'].forEach((k, i) => { l[k].value = [...at, ...way][i]; }); else { l.setPosition(...at); l.setOrientation(...way); }       // Firefox has only the old way
+  const wall = WALLS[me.area === 'outside' ? 'outside' : me.z > 1.5 ? 'first' : 'ground']; if (wall !== radio.behind) { radio.behind = wall; radio.wall.gain.setTargetAtTime(wall, sound.ctx.currentTime, .15); }
+}
+
+// A record is fetched whole when it is first wanted and not before; so one can begin in the middle of it whatever the server, and nothing is fetched twice.
+const record = file => radio.records[file] ??= bytes('audio/' + file).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch(e => { delete radio.records[file]; throw e; });
+async function spin(n, midway = false) {
+  const run = radio.run, { tracks } = RADIO[radio.station], track = n % tracks.length, url = await record(tracks[track].file), el = radio.el; if (run !== radio.run) return;
+  radio.track = track; radio.level.gain.value = tracks[track].gain; el.loop = tracks.length === 1; el.src = url;
+  if (midway) { await new Promise((ready, no) => { el.onloadedmetadata = ready; el.onerror = () => no(new Error('not a record')); }); if (run !== radio.run) return; el.currentTime = Math.random() * Math.max(0, el.duration - 20); }
+  await el.play();
+}
+const broken = e => { radio.on = false; label(); say('The radio is silent: its record could not be fetched. Try again.', 5, true); console.error(e); };
+// on: the station is caught somewhere in its first record
+async function tune(on = !radio.on, station = 0) {
+  if (!sound.ctx) return; const run = ++radio.run; radio.on = on; label(); sound.ctx.resume();
+  if (!on) { fade(radio.knob.gain, 0, .25); setTimeout(() => { if (run === radio.run) radio.el.pause(); }, 280); return; }
+  radio.station = station; radio.knob.gain.cancelScheduledValues(0); radio.knob.gain.value = 0;
+  try { await spin(0, true); if (run === radio.run) fade(radio.knob.gain, 1, .3); } catch (e) { if (run === radio.run) broken(e); }
+}
+document.addEventListener('visibilitychange', () => { if (!radio.on || renderer.xr.isPresenting) return; if (document.hidden) radio.el.pause(); else radio.el.play().catch(() => {}); });       // it does not play on behind another page
+
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
 
 const keys = new Set(), stick = { x: 0, y: 0 }, speed = { x: 0, y: 0 };
@@ -571,6 +661,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyN' && !e.repeat) { if ((photo.open || photo.going) && (photo.spot ?? photo.near)?.pictures.length > 1) another(); else wearOr('night'); }       // where several pictures were taken, N goes round them
   if (e.code === 'KeyO' && !e.repeat) wearOr('old');
   if (e.code === 'KeyT' && !e.repeat) openTree();
+  if (e.code === 'KeyS' && !choices.hidden) { e.preventDefault(); if (!e.repeat) hush(); return; }       // the menu open: sound on or off, not a step back
+  if (e.code === 'KeyL' && !e.repeat) hush();       // lyd: the sound on or off at any time, like N, O and T
   if (e.code in MOVES || e.code in TURNS || e.code.startsWith('Shift')) { e.preventDefault(); keys.add(e.code); if (!e.repeat && !busy) shut = false; }
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -614,10 +706,11 @@ async function askVR() {
   if (!navigator.xr || !await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return;
   vrButton.hidden = $('vrkeys').hidden = false;
   vrButton.addEventListener('click', async () => {
+    wake();
     try {
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
       s.addEventListener('selectstart', e => { if (panel.visible) press(e.inputSource); else toggle(); });       // the trigger of either hand, or a pinch; with the menu there, the right one chooses
-      s.addEventListener('end', () => { if (photo.open || photo.going) close(); summon(false); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); if (vr.tree) { vr.tree = false; setTimeout(showTree); } });       // the family tree was chosen: it lies on the page when the headset comes off
+      s.addEventListener('end', () => { if (photo.open || photo.going) close(); if (radio.on) tune(false); summon(false); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); if (vr.tree) { vr.tree = false; setTimeout(showTree); } });       // the family tree was chosen: it lies on the page when the headset comes off
       vr.wait = 3; await renderer.xr.setSession(s); walking = true; start.classList.add('gone');
     } catch (e) { progress(1, 'The headset did not answer. Try again.'); console.error(e); }
   });
@@ -661,7 +754,7 @@ function tick(now) {
   glow.uniforms.breath.value = CALM ? .92 : .86 + .14 * Math.sin(now / 1000 * 1.6);
   ease(dt); drift(now);
   renderer.info.reset(); renderer.render(scene, camera);
-  if (sky.visible) mark('firstFrame');
+  listen(); if (sky.visible) mark('firstFrame');
   if (onFrame) { const f = onFrame; onFrame = null; f(); }
 }
 
@@ -691,7 +784,7 @@ function step(dt, now) {
   if (inVR) { if (!photo.full) { rig.position.x += me.x - ox; rig.position.z -= me.y - oy; rig.position.y = me.foot; } }
   else { rig.position.set(over(me.x, p?.x), 0, -over(me.y, p?.y)); rig.rotation.y = 0; camera.position.set(0, over(me.foot + me.eye, p?.eye_z), 0); camera.rotation.set(me.pitch, me.yaw, 0); }
   if (!p && !busy && now > photo.sought) { photo.sought = now + 120; seek(); label(); }
-  if (plate.visible) carryPlate(dt);
+  if (plate.visible) carryPlate(dt); tread(now);
 
   const height = me.foot + (inVR ? camera.position.y : me.eye), up = sky.material.uniforms.up;
   up.value = sky.material.uniforms.first.value ? damp(up.value, height > storey ? 1 : 0, 8, dt) : 0;
@@ -710,14 +803,14 @@ function step(dt, now) {
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
   THREE, me, timing, areas, files, pictures, photo, shells, plate, panel, beam, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; }, get aimed() { return aimed; },
-  put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  sound, radio, CREAKS, RADIO, STRIDE, hush, tune, put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
 };
 
 // ---------------------------------------------------------------- begin
 
-walkButton.addEventListener('click', () => { start.classList.add('gone'); document.body.classList.add('walking'); walking = true; canvas.focus(); lock(); });
+walkButton.addEventListener('click', () => { wake(); start.classList.add('gone'); document.body.classList.add('walking'); walking = true; canvas.focus(); lock(); });
 renderer.setAnimationLoop(tick);
 
 try {

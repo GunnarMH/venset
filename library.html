@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Venset: the sounds of the house</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- a page by itself, without a script: every sound lies in the folder audio beside it, put there by scripts/pack.sh -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src data:">
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --ink: #f4efe6; --barn: #a8362a; font: 17px/1.5 Georgia, 'Times New Roman', serif; color: var(--ink); background: #26302c; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: max(5vh, env(safe-area-inset-top)) max(6vw, env(safe-area-inset-right)) 8vh max(6vw, env(safe-area-inset-left)); background: linear-gradient(#11181499, #11181400 40rem); }
+main { max-width: 58rem; margin: 0 auto; }
+h1 { margin: 1.6rem 0 0; font-size: clamp(2.3rem, 7vw, 4rem); font-weight: 400; line-height: 1.05; letter-spacing: -.02em; }
+h2 { margin: 2.6rem 0 .5rem; font-size: 1.35rem; font-weight: 400; }
+p { margin: .2rem 0 0; max-width: 40em; }
+.first { margin-top: 1rem; }
+a { color: inherit; text-underline-offset: .2em; }
+a:focus-visible, audio:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.back { display: inline-block; padding: .45em 1.1em; border-radius: 3px; background: var(--barn); color: #fff; text-decoration: none; }
+.back:hover { background: #c04436; }
+ul { margin: .6rem 0 0; padding: 0; list-style: none; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: .5rem 1.6rem; align-items: center; padding: .7rem 0; border-top: 1px solid #f4efe633; }
+b { font-weight: 400; font-size: 1.08rem; }
+small, .source { font-size: .88rem; opacity: .75; }
+small { margin-left: .5em; }
+li p { font-size: .97rem; }
+audio { width: 100%; height: 2.6rem; }
+@media (max-width: 46rem) { li { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">Back to the house</a>
+<h1>The sounds of the house</h1>
+<p class="first">These sounds were made here, in code, and measured. Nobody has yet judged them by ear. Three are recordings from outside; they are marked, and their makers and licences are given beside them. All are at full level here, louder than in the house. Use headphones or proper loudspeakers: the steps overhead and the door below are so deep that a phone hardly gives them.</p>
+<h2>The clock</h2>
+<ul>
+<li><div><b>Tick</b> <small>0.5 s</small><p>The tick: a bright click of the escapement, a short wooden answer from the case.</p></div><audio controls preload="none" src="audio/clock_tick_a.mp3" aria-label="Tick"></audio></li>
+<li><div><b>Tock</b> <small>0.5 s</small><p>The tock: a little lower and heavier.</p></div><audio controls preload="none" src="audio/clock_tick_b.mp3" aria-label="Tock"></audio></li>
+<li><div><b>The clock going</b> <small>4.0 s, loop</small><p>Four beats, one a second, tick and tock, none quite alike.</p></div><audio controls loop preload="none" src="audio/clock_tick_loop.mp3" aria-label="The clock going"></audio></li>
+<li><div><b>One o’clock</b> <small>6.2 s</small><p>One stroke of the hour bell.</p></div><audio controls preload="none" src="audio/clock_bell_one.mp3" aria-label="One o’clock"></audio></li>
+<li><div><b>Three o’clock</b> <small>10.2 s</small><p>Three o’clock: three strokes, two seconds apart.</p></div><audio controls preload="none" src="audio/clock_bell_three.mp3" aria-label="Three o’clock"></audio></li>
+</ul>
+<h2>Wind, and the house settling</h2>
+<ul>
+<li><div><b>Faint wind</b> <small>48.0 s, loop</small><p>Low wind round the house in slow gusts; three times a thin draught through a gap.</p></div><audio controls loop preload="none" src="audio/wind_faint_loop.mp3" aria-label="Faint wind"></audio></li>
+<li><div><b>A wall, once</b> <small>2.0 s</small><p>A post in the wall takes the weight, once.</p></div><audio controls preload="none" src="audio/creak_wall_01.mp3" aria-label="A wall, once"></audio></li>
+<li><div><b>A wall, longer</b> <small>2.8 s</small><p>Lower and longer, with a hesitation in the middle.</p></div><audio controls preload="none" src="audio/creak_wall_02.mp3" aria-label="A wall, longer"></audio></li>
+<li><div><b>A beam</b> <small>4.6 s</small><p>A beam finding its place: a groan, a knock, a longer groan.</p></div><audio controls preload="none" src="audio/creak_timber_long.mp3" aria-label="A beam"></audio></li>
+<li><div><b>A small pop</b> <small>0.6 s</small><p>One small pop of drying wood.</p></div><audio controls preload="none" src="audio/creak_settle_tick.mp3" aria-label="A small pop"></audio></li>
+</ul>
+<h2>The floor and footsteps</h2>
+<p>The first eight are what you hear when you walk through the rooms.</p>
+<ul>
+<li><div><b>Step 1</b> <small>0.6 s</small><p>Heel and toe, a plain firm step.</p></div><audio controls preload="none" src="audio/step_wood_01.mp3" aria-label="Step 1"></audio></li>
+<li><div><b>Step 2</b> <small>0.8 s</small><p>A step on a tighter board, with a short creak after the heel.</p></div><audio controls preload="none" src="audio/step_wood_02.mp3" aria-label="Step 2"></audio></li>
+<li><div><b>Step 3</b> <small>0.6 s</small><p>A lighter, quicker step with more brush in it.</p></div><audio controls preload="none" src="audio/step_wood_03.mp3" aria-label="Step 3"></audio></li>
+<li><div><b>Step 4</b> <small>0.8 s</small><p>A slower, heavier step; the board groans as the heel leaves.</p></div><audio controls preload="none" src="audio/step_wood_04.mp3" aria-label="Step 4"></audio></li>
+<li><div><b>Creaking board 1</b> <small>1.1 s</small><p>A wide old plank, one slow lean.</p></div><audio controls preload="none" src="audio/creak_floor_01.mp3" aria-label="Creaking board 1"></audio></li>
+<li><div><b>Creaking board 2</b> <small>0.7 s</small><p>A short, tight board under a quick foot.</p></div><audio controls preload="none" src="audio/creak_floor_02.mp3" aria-label="Creaking board 2"></audio></li>
+<li><div><b>Creaking board 3</b> <small>1.2 s</small><p>Two moves: down, and up again.</p></div><audio controls preload="none" src="audio/creak_floor_03.mp3" aria-label="Creaking board 3"></audio></li>
+<li><div><b>Creaking board 4</b> <small>1.2 s</small><p>A heavy board with dry nails: slow, low, uneven.</p></div><audio controls preload="none" src="audio/creak_floor_04.mp3" aria-label="Creaking board 4"></audio></li>
+<li><div><b>Steps overhead 1</b> <small>4.2 s</small><p>Five even steps on the floor above.</p></div><audio controls preload="none" src="audio/steps_above_01.mp3" aria-label="Steps overhead 1"></audio></li>
+<li><div><b>Steps overhead 2</b> <small>6.1 s</small><p>Seven slow steps; the fourth finds the board that creaks.</p></div><audio controls preload="none" src="audio/steps_above_02.mp3" aria-label="Steps overhead 2"></audio></li>
+<li><div><b>Steps overhead 3</b> <small>4.9 s</small><p>Four steps, a pause, a turn, and the feet put together.</p></div><audio controls preload="none" src="audio/steps_above_03.mp3" aria-label="Steps overhead 3"></audio></li>
+<li><div><b>Across the room above</b> <small>12.4 s</small><p>Someone walks across the room above: nearer, then away.</p></div><audio controls preload="none" src="audio/steps_above_cross.mp3" aria-label="Across the room above"></audio></li>
+</ul>
+<h2>A door below</h2>
+<ul>
+<li><div><b>A door below</b> <small>1.7 s</small><p>The same door heard from upstairs.</p></div><audio controls preload="none" src="audio/door_close_below.mp3" aria-label="A door below"></audio></li>
+<li><div><b>The same door, close by</b> <small>1.4 s</small><p>A door shut close by: latch, leaf, latch again, the handle settling.</p></div><audio controls preload="none" src="audio/door_close.mp3" aria-label="The same door, close by"></audio></li>
+</ul>
+<h2>Recorded, from outside</h2>
+<p>Three recordings of real things, not made here. The two waltzes are what the radio in the living room plays.</p>
+<ul>
+<li><div><b>A walk on a wooden floor</b> <small>3.5 s</small><p>Kept to compare with the steps made in code. It is not used in the house.</p><p class="source">Recorded by mikeask. <a href="https://opengameart.org/content/steps-in-wood-floor">OpenGameArt</a>, CC0 1.0.</p></div><audio controls preload="none" src="audio/mikeask_steps_in_wood_floor_cc0.mp3" aria-label="A walk on a wooden floor"></audio></li>
+<li><div><b>Danube Waves</b> <small>2:58</small><p>Waltz by Ion Ivanovici, played on the accordion by Pietro Deiro. Columbia A1477, February 1914.</p><p class="source"><a href="https://archive.org/details/danube-waves">Internet Archive</a>, CC0 1.0 as stated by the uploader.</p></div><audio controls preload="none" src="audio/danube_waves_1914_pietro_deiro.mp3" aria-label="Danube Waves"></audio></li>
+<li><div><b>Estellita Waltz</b> <small>2:45</small><p>Played by Roy Butin and Samuel Siegel, 4 June 1908.</p><p class="source">Library of Congress, National Jukebox, by way of the <a href="https://archive.org/details/loc-jukebox-422597-estellita-waltz">Internet Archive</a>. Public Domain Mark 1.0.</p></div><audio controls preload="none" src="audio/estellita_waltz_1908_burin_siegel.mp3" aria-label="Estellita Waltz"></audio></li>
+</ul>
+<h2>The radio’s hiss</h2>
+<ul>
+<li><div><b>Between stations</b> <small>20.0 s, loop</small><p>Hiss, a whistle that wanders as the set drifts, and a faint hum from the mains. Made in code like the rest.</p></div><audio controls loop preload="none" src="audio/radio_static_loop.mp3" aria-label="Between stations"></audio></li>
+</ul>
+</main>
+</body>
+</html>
