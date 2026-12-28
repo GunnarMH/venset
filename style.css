@@ -43,6 +43,14 @@ progress::-moz-progress-bar { background: var(--ink); }
 #caption span { font-size: .95rem; }
 #caption small { margin-top: .25em; font-size: .85rem; opacity: .75; }
 
+/* night and old time, upper right: dark glass like the lines below, with a light rim for a dark room; the one that is on is paper */
+#looks { position: fixed; right: max(28px, env(safe-area-inset-right)); top: max(3vh, env(safe-area-inset-top)); display: none; gap: .5rem; }
+.walking #looks { display: flex; }
+#looks button { padding: .4em .85em; border: 1px solid #f4efe666; font-size: 1rem; line-height: 1.35; background: #111814b3; touch-action: manipulation; }
+#looks button:hover { background: #2c3630d9; }
+#looks button[aria-pressed=true] { border-color: #b89b62; color: #3a2618; background: #f3e8cd; }
+#looks kbd { margin-left: .4em; padding: .05em .4em; border: 1px solid; border-radius: 3px; font: inherit; font-size: .8em; opacity: .7; }
+
 /* for fingers: the mark on the floor as a button, a cross to go back, an arrow to the next photograph from the same spot */
 #shutter, #next { position: fixed; right: 40px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; touch-action: manipulation; }
 #shutter { bottom: 48px; width: 84px; height: 84px; }
@@ -65,7 +73,9 @@ progress::-moz-progress-bar { background: var(--ink); }
 #treebox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
 #treebox::backdrop { background: #111814; }
 
-@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } #tree { right: 28px; bottom: 226px; } #tree kbd { display: none; } }
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } #tree { right: 28px; bottom: 226px; } #tree kbd, #looks kbd { display: none; } #looks button { min-height: 44px; } }
+/* no room beside the two buttons: the caption goes under them */
+@media (max-width: 960px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
 /* a narrow phone: the prompt goes above the stick and the button, not under them */
 @media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } #tree { bottom: 236px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

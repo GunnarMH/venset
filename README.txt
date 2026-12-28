@@ -13,6 +13,8 @@ A phone or a Quest on the same network opens http://<address of this computer>:8
 
 Mouse to look, W A S D or arrows to walk, Shift to run, Home back to the front door.
 Where a small ring glows on the floor, Space shows the photograph taken there.
+N for night, O for the look of an old photograph with dust in the air; the same key
+again for day. On a phone two buttons at the top do it, in a headset X.
 
 By the sofa in the living room, where the portraits of Trygve and Martha hang,
 the button "Family tree" (or the key T) opens their pedigree. It is the page

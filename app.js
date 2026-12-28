@@ -1,4 +1,4 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
@@ -32,6 +32,28 @@ renderer.info.autoReset = false;
 const ball = THREE.Frustum.prototype.intersectsObject, box = new THREE.Box3();
 THREE.Frustum.prototype.intersectsObject = function (o) { const b = o.geometry?.boundingBox; return ball.call(this, o) && (!b || this.intersectsBox(box.copy(b).applyMatrix4(o.matrixWorld))); };
 
+// The look of the house: day as it was painted, night, or an old photograph (MODES.md). A look is a handful of numbers, made into one matrix that every
+// material lays on its finished sRGB colour. A matrix gives the same whether it comes before or after glass, dust and veil are laid over what lies behind them.
+const LOOKS = {
+  day: { exposure: 1, saturation: 1, sepia: 0, tint: [1, 1, 1], dust: .35 },
+  night: { exposure: .34, saturation: .6, sepia: 0, tint: [.82, 1, 1.2], dust: .55 },
+  old: { exposure: .97, saturation: .18, sepia: .85, tint: [1, 1, 1], dust: 1 },
+};
+const PAPER = [1.16, .94, .68], GREY = [.299, .587, .114], LOOK_SECONDS = .8;       // what white and grey become in full sepia; how much each colour counts for brightness
+const GRADE = { grade: { value: new THREE.Matrix3() } };    // the one uniform all materials share
+const graded = material => { material.onBeforeCompile = shader => { Object.assign(shader.uniforms, GRADE); shader.fragmentShader = 'uniform mat3 grade;\n' + shader.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = grade * gl_FragColor.rgb; }'); }; return material; };
+const recipe = ({ exposure, saturation, sepia, tint, dust }) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => exposure * tint[r] * ((1 - sepia) * (saturation * (r === c) + (1 - saturation) * GREY[c]) + sepia * PAPER[r] * GREY[c]))).concat(dust);       // nine numbers row by row, and the dust
+const mood = { name: 'day', now: recipe(LOOKS.day), from: null, to: null, t: 1 };
+function wear(name) {
+  Object.assign(mood, { name, from: mood.now, to: recipe(LOOKS[name]), t: 0 });
+  for (const k of ['night', 'old']) $(k).setAttribute('aria-pressed', k === name);
+}
+const wearOr = name => wear(mood.name === name ? 'day' : name);        // the key or button of the look one has takes it off
+function ease(dt) {
+  if (mood.t >= 1) return; mood.t = Math.min(1, mood.t + dt / LOOK_SECONDS); const k = mood.t * mood.t * (3 - 2 * mood.t);
+  mood.now = mood.to.map((v, i) => mood.from[i] + (v - mood.from[i]) * k); GRADE.grade.value.set(...mood.now.slice(0, 9));
+}
+
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, 1, .05, 200);
 camera.rotation.order = 'YXZ';
@@ -40,7 +62,7 @@ rig.add(camera); scene.add(rig);
 
 // The sky is read straight from the equirect picture for every pixel: no cube map, no loss of sharpness.
 // u = 0.5 looks along +x of the house and +y (glTF -z) lies a quarter to the left, as world.json records.
-const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({
+const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), graded(new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false,
   uniforms: { ground: { value: null }, first: { value: null }, up: { value: 0 } },
   vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
@@ -50,15 +72,15 @@ const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMater
       gl_FragColor = vec4(mix(texture2D(ground, uv).rgb, texture2D(first, uv).rgb, up), 1.);
       #include <colorspace_fragment>
     }`,
-}));
+})));
 sky.frustumCulled = false; sky.renderOrder = 1000; sky.visible = false; scene.add(sky);
 
 // a dark sheet before the eyes, for the change of area; drawn in the scene so that it works in the headset too
-const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), graded(new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false, uniforms: { a: { value: 0 } },
   vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: 'uniform float a; void main() { gl_FragColor = vec4(.02, .025, .022, a); }',
-}));
+})));
 veil.frustumCulled = false; veil.renderOrder = 2000; veil.visible = false; scene.add(veil);
 
 function resize() { if (renderer.xr.isPresenting) return; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 78 : 65; camera.updateProjectionMatrix(); }
@@ -67,7 +89,7 @@ addEventListener('resize', resize); resize();
 // A photograph to stand in: one shell per eye, read for every pixel like the sky and seen from its middle wherever the head goes, so that far things
 // lie far away and near things stand apart only by what the two lenses saw. The screen gets the left eye; layers 1 and 2 are the eyes of a headset.
 const shells = ['L', 'R'].map(() => {
-  const m = new THREE.Mesh(sky.geometry, new THREE.ShaderMaterial({
+  const m = new THREE.Mesh(sky.geometry, graded(new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, uniforms: { picture: { value: null }, turn: { value: new THREE.Matrix3() }, a: { value: 0 } },
     vertexShader: sky.material.vertexShader,
     fragmentShader: `varying vec3 d; uniform sampler2D picture; uniform mat3 turn; uniform float a;
@@ -76,12 +98,12 @@ const shells = ['L', 'R'].map(() => {
         gl_FragColor = vec4(texture2D(picture, uv).rgb, a);
         #include <colorspace_fragment>
       }`,
-  }));
+  })));
   m.frustumCulled = false; m.renderOrder = 1500; m.visible = false; scene.add(m); return m;
 });
 
 // the marks on the floor where the camera stood: a thin ring and a soft dot that breathe a little and fade with distance
-const glow = new THREE.ShaderMaterial({
+const glow = graded(new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { breath: { value: 1 } },
   // in the yard the ring is measured as if it lay up to .9 m nearer the eye, so that grass does not hide it and a wall still does
   vertexShader: `attribute float grass; varying vec2 p; varying float far;
@@ -95,11 +117,45 @@ const glow = new THREE.ShaderMaterial({
       float ring = 1. - smoothstep(.005, .009 + e, abs(r - .12)), spot = 1. - smoothstep(.006, .034 + e, r);
       gl_FragColor = vec4(1., .95, .84, min(1., max(ring * .95, spot * .8) + .32 * exp(-k * k)) * breath * mix(1., .3, smoothstep(2.5, 9., far)));
     }`,
-});
+}));
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Dust in the air of the rooms, in every look (faintest by day, full in old time, the owner's word 2026-12-28): each mote has its place in the house and strays a
+// little round it, reckoned on the graphics card; nothing here knows of the visitor. ROOMS: the free air, read off the model in house metres, x0, x1, y0, y1, z0, z1; what still falls into a cupboard is hidden by it.
+const ROOMS = [
+  [-7.9, -1.4, -4, -.4, .3, 2.1], [-.9, 1.1, -3.9, -2.3, .2, 1.9], [-1.2, 1, -1.25, -.2, .2, 2], [-1.7, .95, .25, 1.7, .2, 2],       // living room, by the stove, hall, entry
+  [1.55, 4.3, -3.55, -.2, .2, 1.95], [.5, 3, -5.55, -4.55, .2, 1.85], [1.6, 3, -6.25, -5.55, .2, 1.85], [3.5, 4.55, -6.05, -4.6, .2, 1.85],       // kitchen, utility room in two, bathroom
+  [-4.4, -1.4, -3.95, -.4, 2.5, 4], [-.85, 1.1, -2.1, -.25, 2.5, 4], [-.85, 1.1, -3.85, -2.7, 2.5, 4], [1.6, 4.3, -3.5, -.25, 2.5, 4],       // storage, rose bedroom, landing, red bedroom
+];
+const MOTES = 700, motes = (() => {
+  let seed = 1938; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, size = ([a, b, c, d, e, f]) => (b - a) * (d - c) * (f - e), all = ROOMS.reduce((n, r) => n + size(r), 0), at = new Float32Array(MOTES * 3), own = new Float32Array(MOTES * 4);
+  for (let i = 0; i < MOTES; i++) {
+    let n = rnd() * all, k = 0; while (k < ROOMS.length - 1 && (n -= size(ROOMS[k])) > 0) k++; const [a, b, c, d, e, f] = ROOMS[k];
+    at.set([a + (b - a) * rnd(), e + (f - e) * rnd(), -c - (d - c) * rnd()], i * 3); own.set([rnd(), rnd(), rnd(), .002 + .003 * rnd() ** 2], i * 4);       // three numbers for its way, and its breadth: 2 to 5 mm
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('own', new THREE.BufferAttribute(own, 4));
+  const m = new THREE.Points(g, graded(new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { time: { value: 0 }, dust: { value: 0 }, tall: { value: 720 } },
+    // never smaller than three pixels, but then fainter; and none right before the eyes
+    vertexShader: `attribute vec4 own; uniform float time, dust, tall; varying float a;
+      void main() {
+        vec3 s = own.xyz * 6.2832; float t = time * (.7 + .6 * own.y);
+        vec3 way = vec3(.09 * sin(t * .23 + s.x) + .04 * sin(t * .41 + s.y), .05 * sin(t * .19 + s.z) + .02 * sin(t * .37 + s.x), .09 * cos(t * .21 + s.y) + .04 * sin(t * .43 + s.z));       // at most .2 m
+        vec4 v = viewMatrix * modelMatrix * vec4(position + way, 1.); gl_Position = projectionMatrix * v;
+        float wide = 2. * own.w * projectionMatrix[1][1] * tall * .5 / max(.05, -v.z); gl_PointSize = max(3., wide);
+        a = dust * (.45 + .55 * min(1., wide / 3.)) * smoothstep(.2, .7, -v.z) * (.75 + .25 * sin(t * .9 + s.z));
+      }`,
+    fragmentShader: 'varying float a; void main() { float r = 2. * length(gl_PointCoord - .5); gl_FragColor = vec4(1., .96, .88, a * (1. - smoothstep(.1, 1., r))); }',
+  })));
+  m.name = 'dust'; m.frustumCulled = false; m.renderOrder = 11; m.visible = false; scene.add(m); return m;
+})();
+function drift(now) {
+  const u = motes.material.uniforms; u.dust.value = mood.now[9]; motes.visible = u.dust.value > 0 && me.area === 'house' && !!files.ground.root && !photo.full; if (!motes.visible) return;
+  if (!CALM) u.time.value = now / 1000; u.tall.value = renderer.xr.isPresenting && renderer.xr.getCamera().cameras[0]?.viewport.w || canvas.height;
+}
+
 // what the headset says instead of the lines on the page: a small plate before the visitor, a little below the eyes
-const plate = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 256 })), transparent: true, depthTest: false, depthWrite: false }));
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 256 })), transparent: true, depthTest: false, depthWrite: false })));
 plate.material.map.colorSpace = THREE.SRGBColorSpace; plate.rotation.order = 'YXZ'; plate.renderOrder = 1600; plate.visible = false; plate.frustumCulled = false; scene.add(plate);
 canvas.addEventListener('webglcontextlost', () => fail('The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.'));
 
@@ -170,7 +226,7 @@ async function model({ file, what, tell }) {
   root.traverse(o => {
     o.matrixAutoUpdate = false;
     if (!o.isMesh) return;
-    o.material.forceSinglePass = true; if (o.material.alphaTest) o.material.alphaToCoverage = true;       // soft edges on the leaves instead of flicker
+    graded(o.material).forceSinglePass = true; if (o.material.alphaTest) o.material.alphaToCoverage = true;       // soft edges on the leaves instead of flicker
     meshes.push(o);
     for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a.onUpload(function () { this.array = null; });
   });
@@ -251,7 +307,7 @@ function show({ x, y, z }) {
   lid.visible = false; if (!files.first.root) for (let n = see.start.first; n < see.count && !lid.visible; n++) lid.visible = seen(n);
 }
 // until the first floor is there, a dark ceiling closes the stairwell
-const lid = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), new THREE.MeshBasicMaterial({ color: 0x1c1712, side: THREE.DoubleSide })); lid.rotation.x = -Math.PI / 2; lid.position.set(0, 2.262, 2.2); lid.visible = false; scene.add(lid);
+const lid = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), graded(new THREE.MeshBasicMaterial({ color: 0x1c1712, side: THREE.DoubleSide }))); lid.rotation.x = -Math.PI / 2; lid.position.set(0, 2.262, 2.2); lid.visible = false; scene.add(lid);
 
 // what will be needed after a few steps is fetched now: the first floor at the stairs or when somebody makes for them, the farmyard when somebody makes for a door
 const STAIRS = [.82, -1.5];                                 // their foot, beside the leaf
@@ -396,7 +452,7 @@ let labelled = '';
 function label() {
   const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
-  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('tree').hidden = s?.id !== TREE_AT || inVR; $('next').hidden = !p || !many || inVR;
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('tree').hidden = s?.id !== TREE_AT || inVR; $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
   $('shutter').setAttribute('aria-label', p ? 'Back to the house' : `The photograph taken here: ${s?.pictures[0].place}`);
   if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
   plate.visible = inVR && !!s; if (!plate.visible) return;
@@ -412,6 +468,7 @@ function carryPlate(dt) {                                   // follows the head 
   plate.rotation.x = -.3; plate.position.set(rig.position.x + c * h.x + s * h.z - Math.sin(plate.rotation.y) * 1.2, rig.position.y + h.y - .42, rig.position.z - s * h.x + c * h.z - Math.cos(plate.rotation.y) * 1.2);
 }
 $('shutter').addEventListener('click', () => { toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
+for (const k of ['night', 'old']) $(k).addEventListener('click', () => { wearOr(k); canvas.focus(); });
 
 // ---------------------------------------------------------------- the family tree, where the portraits of Trygve and Martha hang
 
@@ -437,9 +494,10 @@ const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1]
 addEventListener('keydown', e => {
   if (!walking || treeBox.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Home' || e.code === 'KeyH') { e.preventDefault(); home(); }
-  if (e.code === 'Space' && e.target !== $('tree')) { e.preventDefault(); if (!e.repeat) toggle(); }
+  if (e.code === 'Space' && ![$('tree'), $('night'), $('old')].includes(e.target)) { e.preventDefault(); if (!e.repeat) toggle(); }
   if (e.code === 'Escape') leave();
-  if (e.code === 'KeyN' && !e.repeat) another();
+  if (e.code === 'KeyN' && !e.repeat) { if ((photo.open || photo.going) && (photo.spot ?? photo.near)?.pictures.length > 1) another(); else wearOr('night'); }       // where several pictures were taken, N goes round them
+  if (e.code === 'KeyO' && !e.repeat) wearOr('old');
   if (e.code === 'KeyT' && !e.repeat) openTree();
   if (e.code in MOVES || e.code in TURNS || e.code.startsWith('Shift')) { e.preventDefault(); keys.add(e.code); if (!e.repeat && !busy) shut = false; }
 });
@@ -476,7 +534,7 @@ function say(text, seconds, matters = false) { const t = performance.now(); if (
 
 // ---------------------------------------------------------------- the headset
 
-const vr = { wait: 0, align: false, turned: false, pressed: false, head: new THREE.Vector3(), way: new THREE.Vector3() };
+const vr = { wait: 0, align: false, turned: false, pressed: false, changed: false, head: new THREE.Vector3(), way: new THREE.Vector3() };
 async function askVR() {
   if (!navigator.xr || !await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return;
   vrButton.hidden = false;
@@ -501,7 +559,7 @@ function headset() {
   for (const i of renderer.xr.getSession().inputSources) {
     const a = i.gamepad?.axes; if (!a) continue;
     const ax = a[2] ?? a[0] ?? 0, ay = a[3] ?? a[1] ?? 0;
-    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; }
+    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.changed) wear({ day: 'night', night: 'old', old: 'day' }[mood.name]); vr.changed = b; }       // X: day, night, old time
     else {
       if (Math.abs(ax) > .7 && !vr.turned) { vr.turned = true; const px = hx, pz = hz; rig.rotation.y -= Math.sign(ax) * 30 * RAD; me.yaw -= Math.sign(ax) * 30 * RAD; const c2 = Math.cos(rig.rotation.y), s2 = Math.sin(rig.rotation.y); rig.position.x = px - (c2 * h.x + s2 * h.z); rig.position.z = pz - (-s2 * h.x + c2 * h.z); }
       if (Math.abs(ax) < .4) vr.turned = false;
@@ -524,6 +582,7 @@ function tick(now) {
   else if (files.ground.root) step(dt, now);
   else { me.yaw -= dt * .03; camera.rotation.set(.02, me.yaw, 0); }         // until the house is there, the view from it
   glow.uniforms.breath.value = CALM ? .92 : .86 + .14 * Math.sin(now / 1000 * 1.6);
+  ease(dt); drift(now);
   renderer.info.reset(); renderer.render(scene, camera);
   if (sky.visible) mark('firstFrame');
   if (onFrame) { const f = onFrame; onFrame = null; f(); }
@@ -577,8 +636,8 @@ function step(dt, now) {
 // for viewer/test and for looking things up in the console
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
-  THREE, me, timing, areas, files, pictures, photo, shells, plate, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
-  put, pass, home, load, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  THREE, me, timing, areas, files, pictures, photo, shells, plate, motes, mood, LOOKS, GRADE, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
+  put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
 };

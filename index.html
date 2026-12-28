@@ -18,6 +18,10 @@
 <div id="hint" role="status"></div>
 <div id="loading" hidden><span></span><progress max="1" value="0"></progress></div>
 <div id="caption" role="status" hidden><b></b><span></span><small></small></div>
+<div id="looks" role="group" aria-label="The look of the house">
+  <button id="night" type="button" aria-pressed="false" aria-keyshortcuts="N">Night <kbd aria-hidden="true">N</kbd></button>
+  <button id="old" type="button" aria-pressed="false" aria-keyshortcuts="O">Old time <kbd aria-hidden="true">O</kbd></button>
+</div>
 <div id="stick" aria-hidden="true"><i></i></div>
 <button id="next" type="button" aria-label="Next photograph" hidden></button>
 <button id="shutter" type="button" hidden></button>
@@ -31,8 +35,8 @@
 <main id="start">
   <h1>Venset</h1>
   <p class="sub">The farmhouse as it stood in 2020</p>
-  <p class="keys mouse">Look with the mouse. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, Space shows the photograph taken there.</p>
-  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there.</p>
+  <p class="keys mouse">Look with the mouse. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, Space shows the photograph taken there. N for night, O for an old photograph's look.</p>
+  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there. The two buttons at the top give you night, or an old photograph's look.</p>
   <div class="go">
     <button id="walk" disabled>Walk in</button>
     <button id="vr" hidden>Enter VR</button>
