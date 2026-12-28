@@ -1,4 +1,4 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks and the radio AUDIO.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks, the radio and the wall clock AUDIO.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
@@ -564,15 +564,17 @@ $('treeback').addEventListener('click', () => { treeBox.close(); if (mouseHeld) 
 treeBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
 addEventListener('message', e => { if (e.source === treePage.contentWindow && e.data === 'venset:close-tree') treeBox.close(); });      // Esc, pressed inside the page
 
-// ---------------------------------------------------------------- what one hears: steps, boards that creak, the radio (AUDIO.md)
+// ---------------------------------------------------------------- what one hears: steps, boards that creak, the radio, the wall clock (AUDIO.md)
 
-// Nothing is made or fetched before somebody walks in. One's own steps go straight to the ears; a creak comes from its board and the radio from its case, wherever
-// one turns. All of it passes one gain, which the row Sound in the menu shuts and opens.
-const STRIDE = .67, SLACK = .06, STEP = .25, CREAK = .2;    // metres from one footfall to the next, and how far one may sway without walking; how loud, as gains on files that all peak at -3 dB
+// Nothing is made or fetched before somebody walks in. One's own steps go straight to the ears; a creak comes from its board, the radio and the clock from their cases,
+// wherever one turns. All of it passes one gain, which the row Sound in the menu shuts and opens.
+const STRIDE = .67, SLACK = .06, STEP = .25, CREAK = .15;   // metres from one footfall to the next, and how far one may sway without walking; how loud, as gains on files that all peak at -3 dB
+// The wall clock, its tick and its hour bell. gain: right beside it; half: the metres at which that is halved, and steep: how fast it falls about there; gone: from here on, nothing at all.
+const TICK = { gain: .4, half: 3.7, steep: 4, gone: 11 }, CHIME = { gain: .4, half: 7, steep: 5, gone: 12.2 };
 const STEPS = [1, 2, 3, 4].map(n => `step_wood_0${n}`), VOICES = [1, 2, 3, 4].map(n => `creak_floor_0${n}`);
 // The boards that creak: x, y, floor, and which of the four voices; a board keeps its own. Off doorways and rings, 1 m inside the room where it is wide enough (AUDIO.md has the measures).
 const CREAK_REACH = .45, CREAK_REST = 6000, CREAKS = [
-  [-5.15, -1.75, .13, 0], [-4, -1.45, -.06, 3], [-2.6, -1.5, -.06, 2],         // living room: by the sofa, two by the television
+  [-5.15, -1.75, .13, 0], [-2.6, -1.5, -.06, 2],         // living room: by the sofa, by the television
   [2.57, -1.53, 0, 1], [3.26, -2.54, 0, 0], [-.54, -.8, 0, 3], [.54, -.8, 0, 1], [.29, 1.34, 0, 2], [-1.36, 1.36, 0, 1],       // kitchen, hall, entry and the small hallway
   [-2.42, -2.94, 2.26, 0], [-3.39, -2.93, 2.26, 3], [.06, -.72, 2.26, 1], [.16, -1.92, 2.26, 2],        // storage, rose bedroom
   [-.38, -3.18, 2.27, 3], [.82, -2.98, 2.06, 0], [3.29, -2.49, 2.2, 2], [2.6, -2.33, 2.2, 0],         // landing and the top step of the stairs, red bedroom
@@ -584,10 +586,14 @@ const RADIO = [
   { name: 'The waltzes', tracks: [{ file: 'danube_waves_1914_pietro_deiro.mp3', gain: 2.8 }, { file: 'estellita_waltz_1908_burin_siegel.mp3', gain: 1.6 }] },
   { name: 'Between stations', tracks: [{ file: 'radio_static_loop.mp3', gain: .6 }] },
 ];
+// The clock on the living-room wall: the middle of living.Wall_clock in the same file. Its sound goes round by the doorways (their middles, off the walking map), not through walls
+// and floors: the bedroom above and the yard behind the wall lie nearer to it than the television does.
+const CLOCK_AT = [-8.045, -1.128, 1.775], WAYS = { hall: [-1.2, -1.03, 0], entry: [-.17, -.16, 0], kitchen: [1.3, -1, 0], utility: [2.04, -4.1, 0], stairs: [.82, -1.6, 0], landing: [.82, -3.05, 2.27] };
 const WALLS = { outside: .25, first: .4, ground: 1 };       // the radio through the wall (-12 dB) and through the floor (-8 dB), besides what the distance takes
 
 const sound = { on: true, ctx: null, master: null, files: {}, steps: 0, metres: 0, creaks: 0, lastStep: null, lastCreak: null, ear: null };       // ear: where the listener is, in house metres
 const radio = { on: false, near: false, station: 0, track: 0, el: null, level: null, wall: null, knob: null, panner: null, behind: 0, run: 0, records: {} };       // near: within reach, whether or not a ring goes before it
+const clock = { on: false, tick: null, beat: null, level: null, bell: null, panner: null, far: null, heard: [0, 0], hour: null, strokes: [], struck: null, strike };       // tick: the loop while it goes; beat: its first beat, { wall: in seconds of the day's clock, at: in the context's }; far: metres to it by the doorways; heard: the two gains; strokes: when each of the last striking falls, in the context's seconds; struck: when that began, as Date.now()
 const foot = { x: null, y: 0, z: 0, gone: 0, side: 1 };     // follows the visitor on a leash of SLACK metres; gone: how far since the last footfall
 const fade = (gain, to, seconds) => { const t = sound.ctx.currentTime; gain.cancelScheduledValues(t); gain.setValueAtTime(gain.value, t); gain.linearRampToValueAtTime(to, t + seconds); };
 const placed = ([x, y, z], refDistance, rolloffFactor = 1) => new PannerNode(sound.ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance, rolloffFactor, maxDistance: 12, positionX: x, positionY: z, positionZ: -y });
@@ -597,7 +603,9 @@ function wake() {
   if (sound.ctx) { sound.ctx.resume(); return; }
   let c; try { c = new AudioContext(); } catch (e) { console.warn('no sound here', e); return; }
   sound.ctx = c; sound.master = new GainNode(c, { gain: +sound.on }); sound.master.connect(c.destination);
-  for (const name of [...STEPS, ...VOICES]) bytes(`audio/${name}.mp3`).then(b => c.decodeAudioData(b)).then(b => { sound.files[name] = b; }).catch(e => console.warn(name, e));
+  for (const name of [...STEPS, ...VOICES, 'clock_tick_loop', 'clock_bell_one']) bytes(`audio/${name}.mp3`).then(b => c.decodeAudioData(b)).then(b => { sound.files[name] = b; }).catch(e => console.warn(name, e));
+  clock.panner = placed(CLOCK_AT, 1, 0); clock.panner.connect(sound.master);      // gives the side it comes from; how loud is reckoned in clockwork()
+  clock.level = new GainNode(c, { gain: 0, channelCount: 1, channelCountMode: 'explicit' }); clock.bell = new GainNode(c, { gain: 0 }); clock.level.connect(clock.panner); clock.bell.connect(clock.panner);
   // the set: one small loudspeaker in a wooden case
   const el = radio.el = new Audio(), chain = [new MediaElementAudioSourceNode(c, { mediaElement: el }), new BiquadFilterNode(c, { type: 'highpass', frequency: 220, channelCount: 1, channelCountMode: 'explicit' }), new BiquadFilterNode(c, { type: 'lowpass', frequency: 3800 }),
     radio.level = new GainNode(c), radio.wall = new GainNode(c), radio.knob = new GainNode(c, { gain: 0 }), radio.panner = placed(RADIO_AT, 1.5, 1.3), sound.master]; chain.reduce((a, b) => a.connect(b));
@@ -630,6 +638,31 @@ function listen() {
   const wall = WALLS[me.area === 'outside' ? 'outside' : me.z > 1.5 ? 'first' : 'ground']; if (wall !== radio.behind) { radio.behind = wall; radio.wall.gain.setTargetAtTime(wall, sound.ctx.currentTime, .15); }
 }
 
+// metres from under the clock to the visitor, through every doorway on the way
+function wayFromClock({ x, y, z }) {
+  const w = WAYS, by = z > 2 ? [w.hall, w.stairs, w.landing] : z > .2 ? [w.hall, w.stairs] : x > 1.3 ? y > w.utility[1] ? [w.hall, w.kitchen] : [w.hall, w.kitchen, w.utility] : y > w.entry[1] ? [w.hall, w.entry] : x < w.hall[0] || y < -2 ? [] : [w.hall];
+  let at = [CLOCK_AT[0], CLOCK_AT[1], 0], sum = 0; for (const p of [...by, [x, y, z]]) { sum += Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]); at = p; } return sum;
+}
+const carried = ({ gain, half, steep, gone }, far) => far >= gone ? 0 : gain * (1 - (far / gone) ** 4) / (1 + (far / half) ** steep);       // the second factor brings it softly down to nothing at the end of its reach
+// Every frame, also under the family tree. The clock goes while somebody walks in the house and could hear it, wherever they are in it: only its loudness follows them, so nobody's steps start it
+// afresh. The loop is laid on the time of day: a beat on every whole second, tick on the even ones. The bell strikes as the hour turns, for those who are there; afterwards nobody hears of it.
+function clockwork() {
+  const c = sound.ctx; if (!c) return; const ms = Date.now(), day = new Date(ms), hour = day.getHours(), turned = clock.hour !== null && hour !== clock.hour && !day.getMinutes() && day.getSeconds() < 3; clock.hour = hour;
+  const on = clock.on = walking && sound.on && c.state === 'running' && me.area === 'house' && !photo.open && !treeBox.open && !(document.hidden && !renderer.xr.isPresenting); clock.far = on ? wayFromClock(me) : null;
+  [[clock.level, TICK], [clock.bell, CHIME]].forEach(([node, law], i) => { const to = on ? carried(law, clock.far) : 0; if (to !== clock.heard[i]) { clock.heard[i] = to; node.gain.setTargetAtTime(to, c.currentTime, .03); } });
+  if (!on) { clock.tick?.stop(c.currentTime + .2); clock.tick = clock.beat = null; return; }
+  const buffer = sound.files.clock_tick_loop; if (!clock.tick && buffer) {
+    const early = .04, wall = Math.ceil(ms / 1000 + early), at = c.currentTime + wall - ms / 1000; clock.beat = { wall, at };       // in the file the beats fall on the half seconds; it begins in the hush just before the first
+    clock.tick = new AudioBufferSourceNode(c, { buffer, loop: true }); clock.tick.connect(clock.level); clock.tick.start(Math.max(c.currentTime, at - early), wall % 4 + .5 - early);
+  }
+  if (turned) strike(hour % 12 || 12);
+}
+// n strokes, two seconds apart, each ringing on under the next
+function strike(n) {
+  const c = sound.ctx, buffer = sound.files.clock_bell_one; if (!clock.on || !buffer) return false;
+  clock.strokes = Array.from({ length: n }, (_, i) => c.currentTime + .02 + 2 * i); clock.struck = Date.now(); for (const t of clock.strokes) { const s = new AudioBufferSourceNode(c, { buffer }); s.connect(clock.bell); s.start(t); } return true;
+}
+
 // A record is fetched whole when it is first wanted and not before; so one can begin in the middle of it whatever the server, and nothing is fetched twice.
 const record = file => radio.records[file] ??= bytes('audio/' + file).then(b => URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' }))).catch(e => { delete radio.records[file]; throw e; });
 async function spin(n, midway = false) {
@@ -646,7 +679,7 @@ async function tune(on = !radio.on, station = 0) {
   radio.station = station; radio.knob.gain.cancelScheduledValues(0); radio.knob.gain.value = 0;
   try { await spin(0, true); if (run === radio.run) fade(radio.knob.gain, 1, .3); } catch (e) { if (run === radio.run) broken(e); }
 }
-document.addEventListener('visibilitychange', () => { if (!radio.on || renderer.xr.isPresenting) return; if (document.hidden) radio.el.pause(); else radio.el.play().catch(() => {}); });       // it does not play on behind another page
+document.addEventListener('visibilitychange', () => { clockwork(); if (!radio.on || renderer.xr.isPresenting) return; if (document.hidden) radio.el.pause(); else radio.el.play().catch(() => {}); });       // it does not play on behind another page
 
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
 
@@ -745,7 +778,7 @@ function rigUnderHead(p = me) { const h = camera.position, c = Math.cos(rig.rota
 
 let last = 0;
 function tick(now) {
-  if (treeBox.open) return;                                 // the house rests while the family tree lies over it
+  clockwork(); if (treeBox.open) return;                    // the house rests while the family tree lies over it
   if (!files.ground.root && now - last < 30) return;        // while loading: the sky turns slowly and leaves the machine to the loader
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (held) { const [x, y, z] = held.eye, [a, b, c] = held.target; rig.position.set(0, 0, 0); camera.position.set(x, z, -y); camera.lookAt(a, c, -b); }
@@ -803,7 +836,7 @@ function step(dt, now) {
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
   THREE, me, timing, areas, files, pictures, photo, shells, plate, panel, beam, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; }, get aimed() { return aimed; },
-  sound, radio, CREAKS, RADIO, STRIDE, hush, tune, put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  sound, radio, clock, CREAKS, RADIO, TICK, CHIME, STEP, CREAK, STRIDE, hush, tune, put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
 };
