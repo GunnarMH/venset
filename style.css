@@ -4,7 +4,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #26302c; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; touch-action: none; cursor: grab; }
 #view.dragging { cursor: grabbing; }
 
-#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 6vh 6vw; background: linear-gradient(to top, #111814e6, #11181473 45%, #11181400 75%); transition: opacity .5s; }
+#start { position: fixed; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 6vh 6vw; background: linear-gradient(to top, #111814e6, #11181473 45%, #11181400 75%); transition: opacity .5s; }
 #start.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .5s, visibility 0s .5s; }
 h1 { margin: 0; font-size: clamp(3.2rem, 10vw, 6.5rem); font-weight: 400; line-height: 1; letter-spacing: -.02em; }
 .sub { margin: .4rem 0 1.4rem; font-size: 1.35rem; }
@@ -43,16 +43,24 @@ progress::-moz-progress-bar { background: var(--ink); }
 #caption span { font-size: .95rem; }
 #caption small { margin-top: .25em; font-size: .85rem; opacity: .75; }
 
-/* night and old time, upper right: dark glass like the lines below, with a light rim for a dark room; the one that is on is paper */
-#looks { position: fixed; right: max(28px, env(safe-area-inset-right)); top: max(3vh, env(safe-area-inset-top)); display: none; gap: .5rem; }
-.walking #looks { display: flex; }
-#looks button { padding: .4em .85em; border: 1px solid #f4efe666; font-size: 1rem; line-height: 1.35; background: #111814b3; touch-action: manipulation; }
-#looks button:hover { background: #2c3630d9; }
-#looks button[aria-pressed=true] { border-color: #b89b62; color: #3a2618; background: #f3e8cd; }
-#looks kbd { margin-left: .4em; padding: .05em .4em; border: 1px solid; border-radius: 3px; font: inherit; font-size: .8em; opacity: .7; }
+/* the one menu, upper right: three short lines on dark glass, and beside them the three choices; the look that is on is paper */
+#menu { position: fixed; z-index: 1; right: max(28px, env(safe-area-inset-right)); top: max(3vh, env(safe-area-inset-top)); display: none; flex-direction: row-reverse; align-items: flex-start; gap: .5rem; }
+.walking #menu { display: flex; }
+#menu button { border: 1px solid #f4efe666; background: #111814b3; touch-action: manipulation; }
+#menu button:hover { background: #2c3630d9; }
+#lines { flex: none; width: 44px; height: 44px; padding: 0; }
+#lines::before { content: ''; display: block; width: 18px; height: 12px; margin: auto; border: solid var(--ink); border-width: 2px 0; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; }
+#choices { display: flex; flex-direction: column; gap: .35rem; min-width: 11.5rem; }
+#choices[hidden] { display: none; }
+#choices button { display: flex; align-items: center; justify-content: space-between; gap: 1.2em; min-height: 44px; padding: .4em .85em; font-size: 1rem; line-height: 1.35; text-align: left; background: #111814e0; }
+#choices button:hover { background: #2c3630; }
+#choices button[aria-pressed=true] { border-color: #b89b62; color: #3a2618; background: #f3e8cd; }
+#choices kbd { padding: .05em .4em; border: 1px solid; border-radius: 3px; font: inherit; font-size: .8em; opacity: .7; }
+#choices kbd[hidden] { display: none; }
 
-/* for fingers: the mark on the floor as a button, a cross to go back, an arrow to the next photograph from the same spot */
+/* the mark on the floor as a button, the whole prompt on every device; inside a photograph a cross to go back and, for fingers, an arrow to the next from the same spot */
 #shutter, #next { position: fixed; right: 40px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; touch-action: manipulation; }
+.walking #shutter:not([hidden]) { display: block; }
 #shutter { bottom: 48px; width: 84px; height: 84px; }
 #next { right: 54px; bottom: 150px; width: 56px; height: 56px; }
 #shutter::before { content: ''; position: absolute; inset: 20px; border: 3px solid #fff2d6; border-radius: 50%; background: radial-gradient(#fff2d6 0 18%, transparent 34%); box-shadow: 0 0 12px #fff2d680; }
@@ -60,11 +68,7 @@ progress::-moz-progress-bar { background: var(--ink); }
 .photograph #shutter::after { transform: rotate(-45deg); }
 #next::before { content: ''; position: absolute; left: 16px; top: 18px; width: 16px; height: 16px; border: solid #fff2d6; border-width: 3px 3px 0 0; transform: rotate(45deg); }
 
-/* the family tree, offered where the two portraits hang: a paper label at the lower right, then the page over the whole house */
-#tree { position: fixed; right: 40px; bottom: 48px; padding: .55em 1.1em; border: 1px solid #3a2618; box-shadow: inset 0 0 0 3px #f3e8cd, inset 0 0 0 4px #b89b62, 0 3px 14px #0006; color: #3a2618; background: #f3e8cd; touch-action: manipulation; }
-#tree:hover:enabled { background: #fff6e0; }
-#tree kbd { margin-left: .5em; padding: .05em .45em; border: 1px solid #8a6f4a; border-radius: 3px; font: inherit; font-size: .8em; }
-#tree[hidden] { display: none; }
+/* the family tree, a page over the whole house */
 #treebox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }
 #treebox[open] { display: flex; flex-direction: column; }
 #treeback { align-self: flex-start; margin: calc(.45rem + env(safe-area-inset-top)) .8rem .45rem; padding: .4em 1.1em; font-size: 1rem; }
@@ -73,9 +77,10 @@ progress::-moz-progress-bar { background: var(--ink); }
 #treebox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
 #treebox::backdrop { background: #111814; }
 
-@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } #tree { right: 28px; bottom: 226px; } #tree kbd, #looks kbd { display: none; } #looks button { min-height: 44px; } }
-/* no room beside the two buttons: the caption goes under them */
-@media (max-width: 960px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
-/* a narrow phone: the prompt goes above the stick and the button, not under them */
-@media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } #tree { bottom: 236px; } }
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #next:not([hidden]) { display: block; } #choices kbd { display: none; } }
+/* no room beside the open menu: the caption waits until it is shut; and none beside the three lines: the caption goes under them */
+@media (max-width: 960px) { body:has(#choices:not([hidden])) #caption { visibility: hidden; } }
+@media (max-width: 640px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
+/* a narrow phone: a warning goes above the stick and the button, not under them */
+@media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

@@ -1,4 +1,4 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
@@ -64,9 +64,9 @@ const recipe = ({ exposure, saturation, sepia, tint, dust, lift, dark }) => [0, 
 const mood = { name: 'day', now: recipe(LOOKS.day), from: null, to: null, t: 1 };
 function wear(name) {
   Object.assign(mood, { name, from: mood.now, to: recipe(LOOKS[name]), t: 0 });
-  for (const k of ['night', 'old']) $(k).setAttribute('aria-pressed', k === name);
+  for (const k of ['night', 'old']) $(k).setAttribute('aria-pressed', k === name); if (panel.visible) paint();
 }
-const wearOr = name => wear(mood.name === name ? 'day' : name);        // the key or button of the look one has takes it off
+const wearOr = name => wear(mood.name === name ? 'day' : name);        // the key or row of the look one has takes it off
 function ease(dt) {
   if (mood.t >= 1) return; mood.t = Math.min(1, mood.t + dt / LOOK_SECONDS); const k = mood.t * mood.t * (3 - 2 * mood.t);
   mood.now = mood.to.map((v, i) => mood.from[i] + (v - mood.from[i]) * k); GRADE.grade.value.set(...mood.now.slice(0, 9)); LAMP.lamp.value.y = mood.now[10]; DUSK.night.value = mood.now[11];
@@ -173,7 +173,7 @@ function drift(now) {
   if (!CALM) u.time.value = now / 1000; u.tall.value = renderer.xr.isPresenting && renderer.xr.getCamera().cameras[0]?.viewport.w || canvas.height;
 }
 
-// what the headset says instead of the lines on the page: a small plate before the visitor, a little below the eyes
+// what the headset shows instead of the page: a small plate before the visitor, a little below the eyes; at a mark the round button without words, in a photograph its caption
 const plate = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 256 })), transparent: true, depthTest: false, depthWrite: false })));
 plate.material.map.colorSpace = THREE.SRGBColorSpace; plate.rotation.order = 'YXZ'; plate.renderOrder = 1600; plate.visible = false; plate.frustumCulled = false; scene.add(plate);
 canvas.addEventListener('webglcontextlost', () => fail('The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.'));
@@ -275,14 +275,14 @@ async function describe() {
   areas.outside = { nav: new Nav(nav.outside, maps), near: .1, far: Math.max(4000, A.outside.camera_far_at_least) };
   me.eyeHeight = world.eye_height.value; hangPhotographs(await json(ASSETS + 'pano.json').catch(e => { console.warn(e); return { photographs: [] }; }));
 
-  // where the two models meet. in: the way one walks through; at: where one comes out, and what one looks at
+  // where the two models meet; nothing announces them, one walks into them. in: the way one walks through; at: where one comes out, and what one looks at
   const f = D.front_door, v = D.veranda_door, [vx, vy, vz] = v.house.centre.house_xyz, deck = A.outside.veranda.house_xyz;
   const place = (p, face) => ({ x: p.house_xyz[0], y: p.house_xyz[1], z: p.house_xyz[2] - me.eyeHeight, yaw: facing(face[0], face[1]) });
   doors = [
-    { from: 'house', to: 'outside', text: 'Walk on to step outside', x: f.house.centre.house_xyz[0], y: f.house.centre.house_xyz[1], z: 0, in: [-1, 0], half: f.house.size.width / 2, at: place(A.outside.spawn, A.outside.spawn.facing_house) },
-    { from: 'outside', to: 'house', text: 'Walk on to go in', x: f.outside.centre.house_xyz[0], y: f.outside.centre.house_xyz[1], z: A.outside.floor_plates[0].z, in: [1, 0], half: f.outside.size.width / 2, at: place(A.ground.spawn, [1, 0]) },
-    { from: 'house', to: 'outside', text: 'Walk on to step out on the veranda', x: vx, y: vy, z: first, in: [-1, 0], half: v.house.size.width / 2, at: place(A.outside.veranda, A.outside.veranda.facing_house) },
-    { from: 'outside', to: 'house', text: 'Walk on to go in', x: v.outside.wall_x, y: deck[1], z: v.outside.deck_z, in: [1, 0], half: v.house.size.width / 2, at: { x: vx + .85, y: vy, z: first, yaw: facing(1, 0) } },
+    { from: 'house', to: 'outside', x: f.house.centre.house_xyz[0], y: f.house.centre.house_xyz[1], z: 0, in: [-1, 0], half: f.house.size.width / 2, at: place(A.outside.spawn, A.outside.spawn.facing_house) },
+    { from: 'outside', to: 'house', x: f.outside.centre.house_xyz[0], y: f.outside.centre.house_xyz[1], z: A.outside.floor_plates[0].z, in: [1, 0], half: f.outside.size.width / 2, at: place(A.ground.spawn, [1, 0]) },
+    { from: 'house', to: 'outside', x: vx, y: vy, z: first, in: [-1, 0], half: v.house.size.width / 2, at: place(A.outside.veranda, A.outside.veranda.facing_house) },
+    { from: 'outside', to: 'house', x: v.outside.wall_x, y: deck[1], z: v.outside.deck_z, in: [1, 0], half: v.house.size.width / 2, at: { x: vx + .85, y: vy, z: first, yaw: facing(1, 0) } },
   ];
 }
 
@@ -466,44 +466,96 @@ function close() { photo.run++; photo.open = photo.spot = null; photo.full = pho
 function toggle() { if (busy || !walking) return; if (photo.open) leave(); else if (photo.near) enter(photo.near, photo.near.pictures[0]); }
 function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1)) return; const all = photo.spot.pictures; enter(photo.spot, all[(all.indexOf(photo.open) + 1) % all.length]); }
 
-// the words: on the page, on the two round buttons for fingers, on the plate in the headset
+// At a mark the round button is the whole prompt, on the page and on the headset's plate; words come only inside a photograph
 let labelled = '';
 function label() {
-  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR}`; if (now === labelled) return; labelled = now;
+  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
-  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('tree').hidden = s?.id !== TREE_AT || inVR; $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
   $('shutter').setAttribute('aria-label', p ? 'Back to the house' : `The photograph taken here: ${s?.pictures[0].place}`);
   if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
-  plate.visible = inVR && !!s; if (!plate.visible) return;
-  const c = plate.material.map.image.getContext('2d'), line = (text, y, size, ink) => { c.fillStyle = ink; do c.font = `${size}px Georgia, serif`; while (c.measureText(text).width > 960 && --size); c.fillText(text, 512, y); };
-  c.clearRect(0, 0, 1024, 256); c.fillStyle = '#111814cc'; c.beginPath(); c.roundRect(0, 0, 1024, 256, 24); c.fill(); c.textAlign = 'center';
-  if (p) { line(p.place, 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(`Trigger: back${many ? '. A: next photograph' : ''}`, 210, 42, '#e9c98f'); }
-  else { line('Trigger: the photograph taken here', 104, 56, '#e9c98f'); line(`${s.pictures[0].place}, ${taken(s.pictures[0])}`, 182, 46, '#f4efe6'); }
+  plate.visible = inVR && !!s && !panel.visible; if (!plate.visible) return;
+  const c = plate.material.map.image.getContext('2d'), words = []; c.clearRect(0, 0, 1024, 256);
+  if (p) {
+    glass(c, 1024, 256); const line = (text, y, size, ink) => { c.fillStyle = ink; c.textAlign = 'center'; do c.font = `${size}px Georgia, serif`; while (c.measureText(text).width > 960 && --size); c.fillText(text, 512, y); words.push(text); };
+    line(p.place, 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(`Trigger: back${many ? '. A: next photograph' : ''}`, 210, 42, '#e9c98f');
+  } else for (const [r, ink, wide] of [[118, '#111814cc'], [118, '#f4efe6', 5], [66, '#fff2d6', 9], [22, '#fff2d6']]) { c.beginPath(); c.arc(512, 128, r, 0, 7); c.fillStyle = c.strokeStyle = ink; c.lineWidth = wide; if (wide) c.stroke(); else c.fill(); }       // the same sign as #shutter
+  plate.userData.words = words.join(' / ');
   plate.material.map.needsUpdate = true;
 }
+function glass(c, w, h) { c.fillStyle = '#111814cc'; c.beginPath(); c.roundRect(0, 0, w, h, 24); c.fill(); }       // dark, like the boxes on the page
 function carryPlate(dt) {                                   // follows the head only when it has turned well away
   const off = Math.atan2(Math.sin(me.yaw - plate.rotation.y), Math.cos(me.yaw - plate.rotation.y)), h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y);
   if (Math.abs(off) > .45) plate.follows = true; if (Math.abs(off) < .04) plate.follows = false; if (plate.follows) plate.rotation.y += off * (1 - Math.exp(-5 * dt));
   plate.rotation.x = -.3; plate.position.set(rig.position.x + c * h.x + s * h.z - Math.sin(plate.rotation.y) * 1.2, rig.position.y + h.y - .42, rig.position.z - s * h.x + c * h.z - Math.cos(plate.rotation.y) * 1.2);
 }
-$('shutter').addEventListener('click', () => { toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
-for (const k of ['night', 'old']) $(k).addEventListener('click', () => { wearOr(k); canvas.focus(); });
+$('shutter').addEventListener('click', () => { shutMenu(); toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
 
-// ---------------------------------------------------------------- the family tree, where the portraits of Trygve and Martha hang
+// ---------------------------------------------------------------- the one menu: night, old time, the family tree (MENU.md)
 
-// A page of its own, family-tree.html (made in venset-research/family-tree, brought here by scripts/pack.sh), laid over the house. The house waits
-// behind it just as it was, an open photograph too, and the page is kept for the next time.
-const TREE_AT = '730814FA', treeBox = $('treebox'), treePage = treeBox.querySelector('iframe');      // the ring by the sofa
-let mouseHeld = false;                                      // the mouse was looking round when the tree was opened
-function openTree() {
-  if (!walking || busy || treeBox.open || renderer.xr.isPresenting || (photo.spot ?? photo.near)?.id !== TREE_AT) return;
-  keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = ''; mouseHeld = locked();
-  if (!treePage.hasAttribute('src')) treePage.src = 'family-tree.html?embed=1';
-  treeBox.showModal(); if (mouseHeld) document.exitPointerLock();
+// Everything the page offers while one walks lies behind the three lines at the upper right. The keys N, O and T do the same at any time, menu or not.
+const menu = $('menu'), lines = $('lines'), choices = $('choices');
+let mouseHeld = false, ours = false;                        // the mouse was looking round when menu or tree was opened; it is the page that lets it go now, not the visitor
+const freeMouse = () => { mouseHeld = locked(); if (mouseHeld) { ours = true; document.exitPointerLock(); } };
+function openMenu() { if (!walking || !choices.hidden || treeBox.open || renderer.xr.isPresenting) return; freeMouse(); choices.hidden = false; lines.setAttribute('aria-expanded', true); }
+function shutMenu(back = true) { if (choices.hidden) return; choices.hidden = true; lines.setAttribute('aria-expanded', false); if (back) { canvas.focus(); if (mouseHeld) lock(); } }       // back: the mouse looks round again if it did before
+const turnMenu = () => { if (renderer.xr.isPresenting) summon(); else if (choices.hidden) openMenu(); else shutMenu(); };
+const CHOICES = [['night', 'Night', () => wearOr('night')], ['old', 'Old time', () => wearOr('old')], ['family', 'Family tree', openTree]];       // the same three on the page and in the headset
+lines.addEventListener('click', e => { turnMenu(); if (e.detail) canvas.focus(); });      // detail 0: pressed by the keyboard, which then goes on to the choices with Tab
+for (const [id, , act] of CHOICES) $(id).addEventListener('click', e => { act(); if (e.detail && !treeBox.open) canvas.focus(); });
+
+// The headset cannot see the page, so there the three choices are rows on a panel, one metre before the visitor when X calls it. Panel and pointer hang on the
+// rig, in the metres of the real room: they come along when the stick walks or turns, and stay in their place when the head moves.
+const ROW = 230, EDGE = 26, PANEL = { w: 1024, h: 3 * ROW + 4 * EDGE }, WIDE = .52, rows = CHOICES.map((_, i) => EDGE + i * (ROW + EDGE));       // the picture of the panel in pixels, its breadth in metres
+const panel = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, WIDE * PANEL.h / PANEL.w), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: PANEL.w, height: PANEL.h })), transparent: true, depthTest: false, depthWrite: false })));
+panel.material.map.colorSpace = THREE.SRGBColorSpace; panel.rotation.order = 'YXZ'; panel.renderOrder = 1700; panel.visible = false; panel.frustumCulled = false; rig.add(panel);
+const beam = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0012, 1, 8).rotateX(Math.PI / 2).translate(0, 0, -.5), graded(new THREE.MeshBasicMaterial({ color: 0xfff2d6, transparent: true, opacity: .75, depthTest: false, depthWrite: false })));       // one metre along -z, drawn out to where it ends
+const dot = new THREE.Mesh(new THREE.CircleGeometry(.0055, 20), beam.material); for (const o of [beam, dot]) { o.renderOrder = 1710; o.visible = false; o.frustumCulled = false; } rig.add(beam); panel.add(dot);       // the dot: where it meets the panel
+let aimed = -1;                                             // the row the pointer meets
+function paint() {
+  const c = panel.material.map.image.getContext('2d'); c.clearRect(0, 0, PANEL.w, PANEL.h); glass(c, PANEL.w, PANEL.h); c.textBaseline = 'middle';
+  CHOICES.forEach(([id, name], i) => {
+    const y = rows[i], on = id === mood.name, lit = i === aimed; c.beginPath(); c.roundRect(EDGE, y, PANEL.w - 2 * EDGE, ROW, 14); c.fillStyle = on ? lit ? '#fff9e8' : '#f3e8cd' : lit ? '#5d6b62' : '#1c2620'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#b89b62' : '#f4efe666'; c.stroke(); if (lit) { c.beginPath(); c.roundRect(EDGE + 13, y + 13, PANEL.w - 2 * EDGE - 26, ROW - 26, 8); c.lineWidth = 9; c.strokeStyle = on ? '#a8362a' : '#e9a94f'; c.stroke(); }       // a line inside the row, plain at night too
+    c.fillStyle = on ? '#3a2618' : '#f4efe6'; c.textAlign = 'left'; c.font = '92px Georgia, serif'; c.fillText(name, 84, y + ROW / 2 + 4); c.textAlign = 'right'; c.font = '50px Georgia, serif'; c.fillText(id === 'family' ? 'leaves VR' : on ? 'on' : '', PANEL.w - 84, y + ROW / 2 + 6);
+  });
+  panel.material.map.needsUpdate = true;
 }
-$('tree').addEventListener('click', openTree);
+// X: before the eyes, a little below them and tilted up to them; X again, B or Y: away
+function summon(on = !panel.visible) {
+  if (on === panel.visible) return; panel.visible = on; aimed = -1; beam.visible = dot.visible = false; label(); if (!on) return;
+  const h = camera.position, a = Math.atan2(-vr.way.x, -vr.way.z); panel.position.set(h.x - Math.sin(a), h.y - .16, h.z - Math.cos(a)); panel.rotation.set(-.16, a, 0); panel.updateMatrix(); paint();
+}
+// the aim of the right hand, met with the panel in the panel's own measure
+const aim = { from: new THREE.Vector3(), way: new THREE.Vector3(), back: new THREE.Matrix4() };
+function point(source) {
+  const at = source && renderer.xr.getFrame()?.getPose(source.targetRaySpace, renderer.xr.getReferenceSpace())?.transform; let row = -1; beam.visible = !!at; dot.visible = false;
+  if (at) {
+    beam.position.copy(at.position); beam.quaternion.copy(at.orientation); beam.scale.z = 1.6; aim.back.copy(panel.matrix).invert(); const o = aim.from.copy(at.position).applyMatrix4(aim.back), d = aim.way.set(0, 0, -1).applyQuaternion(beam.quaternion).transformDirection(aim.back), far = -o.z / d.z;
+    if (o.z > 0 && far > 0) {
+      const x = o.x + d.x * far, y = o.y + d.y * far, px = (x / WIDE + .5) * PANEL.w, py = PANEL.h / 2 - y / WIDE * PANEL.w;
+      if (px >= 0 && px <= PANEL.w && py >= 0 && py <= PANEL.h) { beam.scale.z = far; dot.position.set(x, y, 0); dot.visible = true; if (px >= EDGE && px <= PANEL.w - EDGE) row = rows.findIndex(r => py >= r && py <= r + ROW); }
+    }
+  }
+  if (row !== aimed) { aimed = row; paint(); }
+}
+function press(source) { if (source.handedness === 'right' && aimed >= 0) CHOICES[aimed][2](); }       // the trigger, while the panel is there
+
+// ---------------------------------------------------------------- the family tree
+
+// A page of its own, family-tree.html (made in venset-research/family-tree, brought here by scripts/pack.sh), laid over the house from wherever one stands. The
+// house waits behind it just as it was, an open photograph too, and the page is kept for the next time. A headset cannot show it: there the visit in VR ends first.
+const treeBox = $('treebox'), treePage = treeBox.querySelector('iframe');
+function openTree() {
+  if (!walking || busy || treeBox.open) return; if (renderer.xr.isPresenting) { vr.tree = true; mouseHeld = false; renderer.xr.getSession().end(); return; }
+  if (choices.hidden) freeMouse(); else shutMenu(false); showTree();      // an open menu has let the mouse go already, and knows whether it was held
+}
+function showTree() {
+  keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
+  if (!treePage.hasAttribute('src')) treePage.src = 'family-tree.html?embed=1';
+  treeBox.showModal();
+}
 $('treeback').addEventListener('click', () => { treeBox.close(); if (mouseHeld) lock(); });
-treeBox.addEventListener('close', () => { canvas.focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+treeBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
 addEventListener('message', e => { if (e.source === treePage.contentWindow && e.data === 'venset:close-tree') treeBox.close(); });      // Esc, pressed inside the page
 
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
@@ -513,8 +565,9 @@ const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1]
 addEventListener('keydown', e => {
   if (!walking || treeBox.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Home' || e.code === 'KeyH') { e.preventDefault(); home(); }
-  if (e.code === 'Space' && ![$('tree'), $('night'), $('old')].includes(e.target)) { e.preventDefault(); if (!e.repeat) toggle(); }
-  if (e.code === 'Escape') leave();
+  if (e.code === 'Space' && !menu.contains(e.target)) { e.preventDefault(); if (!e.repeat) { shutMenu(); toggle(); } }       // on a choice of the menu, Space presses it
+  if (e.code === 'Escape' && !e.repeat) { if (!choices.hidden) shutMenu(); else if (photo.open) leave(); else if (!busy && !locked() && performance.now() > freed + 400) openMenu(); }       // not by the same Esc that frees the mouse
+  if (e.code === 'KeyM' && !e.repeat) turnMenu();
   if (e.code === 'KeyN' && !e.repeat) { if ((photo.open || photo.going) && (photo.spot ?? photo.near)?.pictures.length > 1) another(); else wearOr('night'); }       // where several pictures were taken, N goes round them
   if (e.code === 'KeyO' && !e.repeat) wearOr('old');
   if (e.code === 'KeyT' && !e.repeat) openTree();
@@ -526,7 +579,7 @@ addEventListener('blur', () => keys.clear());
 function look(dx, dy, k) { me.yaw -= dx * k; me.pitch = THREE.MathUtils.clamp(me.pitch - dy * k, -85 * RAD, 85 * RAD); }
 const locked = () => document.pointerLockElement === canvas;
 async function lock() { if (matchMedia('(pointer: fine)').matches) try { await canvas.requestPointerLock(); } catch { say('Drag to look round', 5); } }
-let drag = null;
+let drag = null, freed = -1e4;                              // when the visitor last freed the mouse
 canvas.addEventListener('pointerdown', e => {
   if (!walking || locked() || drag) return;
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; try { canvas.setPointerCapture(e.pointerId); } catch { /* a pointer already gone */ } canvas.classList.add('dragging');
@@ -538,9 +591,12 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
   look(-dx, -dy, camera.fov * RAD / innerHeight * 1.25);    // the picture follows the finger
 });
-const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.far < 5 && e.type === 'pointerup' && e.pointerType === 'mouse'; drag = null; canvas.classList.remove('dragging'); if (click) lock(); };
+const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.far < 5 && e.type === 'pointerup'; drag = null; canvas.classList.remove('dragging'); if (click) { shutMenu(false); if (e.pointerType === 'mouse') lock(); } };       // a click beside the menu puts it away
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
-document.addEventListener('pointerlockchange', () => { if (treeBox.open) return; if (!locked() && document.hasFocus()) leave(); if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
+document.addEventListener('pointerlockchange', () => {
+  if (locked()) return; if (ours) { ours = false; return; }                        // let go for the menu or the family tree: nothing else changes
+  freed = performance.now(); if (treeBox.open) return; if (document.hasFocus()) leave(); if (walking) say('Drag to look, or click to look with the mouse again', 4);
+});
 
 const ring = $('stick'), knob = ring.firstElementChild;
 const push = e => { const b = ring.getBoundingClientRect(), r = b.width / 2, x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${stick.x * r * .6}px, ${-stick.y * r * .6}px)`; };
@@ -549,19 +605,19 @@ ring.addEventListener('pointermove', e => { if (ring.hasPointerCapture(e.pointer
 for (const k of ['pointerup', 'pointercancel']) ring.addEventListener(k, () => { stick.x = stick.y = 0; knob.style.transform = ''; });
 
 let said = 0, grave = 0;
-function say(text, seconds, matters = false) { const t = performance.now(); if (!matters && t < grave) return; $('hint').textContent = text; $('hint').classList.add('on'); said = t + seconds * 1000; if (matters) grave = said; }       // what went wrong is not talked over by the next mark or door
+function say(text, seconds, matters = false) { const t = performance.now(); if (!matters && t < grave) return; $('hint').textContent = text; $('hint').classList.add('on'); said = t + seconds * 1000; if (matters) grave = said; }       // what went wrong is not talked over
 
 // ---------------------------------------------------------------- the headset
 
-const vr = { wait: 0, align: false, turned: false, pressed: false, changed: false, head: new THREE.Vector3(), way: new THREE.Vector3() };
+const vr = { wait: 0, align: false, turned: false, pressed: false, called: false, spent: false, tree: false, head: new THREE.Vector3(), way: new THREE.Vector3() };
 async function askVR() {
   if (!navigator.xr || !await navigator.xr.isSessionSupported('immersive-vr').catch(() => false)) return;
-  vrButton.hidden = false;
+  vrButton.hidden = $('vrkeys').hidden = false;
   vrButton.addEventListener('click', async () => {
     try {
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
-      s.addEventListener('selectstart', toggle);                 // the trigger of either hand, or a pinch
-      s.addEventListener('end', () => { if (photo.open || photo.going) close(); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); });
+      s.addEventListener('selectstart', e => { if (panel.visible) press(e.inputSource); else toggle(); });       // the trigger of either hand, or a pinch; with the menu there, the right one chooses
+      s.addEventListener('end', () => { if (photo.open || photo.going) close(); summon(false); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); if (vr.tree) { vr.tree = false; setTimeout(showTree); } });       // the family tree was chosen: it lies on the page when the headset comes off
       vr.wait = 3; await renderer.xr.setSession(s); walking = true; start.classList.add('gone');
     } catch (e) { progress(1, 'The headset did not answer. Try again.'); console.error(e); }
   });
@@ -574,18 +630,20 @@ function headset() {
   const c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y), hx = rig.position.x + c * h.x + s * h.z, hz = rig.position.z - s * h.x + c * h.z;
   if (!photo.full) areas[me.area].nav.walk(me, hx - me.x, -hz - me.y);       // steps taken in the real room; the map only takes note
   me.yaw = rig.rotation.y + Math.atan2(-vr.way.x, -vr.way.z);
-  let x = 0, y = 0;
+  let x = 0, y = 0, right = null, back = false;
   for (const i of renderer.xr.getSession().inputSources) {
-    const a = i.gamepad?.axes; if (!a) continue;
+    if (i.handedness === 'right') right = i; const a = i.gamepad?.axes; if (!a) continue;
     const ax = a[2] ?? a[0] ?? 0, ay = a[3] ?? a[1] ?? 0;
-    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.changed) wear({ day: 'night', night: 'old', old: 'day' }[mood.name]); vr.changed = b; }       // X: day, night, old time
+    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.called) summon(); vr.called = b; }       // X: the menu
     else {
       if (Math.abs(ax) > .7 && !vr.turned) { vr.turned = true; const px = hx, pz = hz; rig.rotation.y -= Math.sign(ax) * 30 * RAD; me.yaw -= Math.sign(ax) * 30 * RAD; const c2 = Math.cos(rig.rotation.y), s2 = Math.sin(rig.rotation.y); rig.position.x = px - (c2 * h.x + s2 * h.z); rig.position.z = pz - (-s2 * h.x + c2 * h.z); }
       if (Math.abs(ax) < .4) vr.turned = false;
       const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.pressed) { if (photo.open) another(); else home(); } vr.pressed = b;      // A: back to the front door, or the next photograph
     }
-    if (i.gamepad.buttons[5]?.pressed) leave();             // B or Y
+    back ||= i.gamepad.buttons[5]?.pressed;
   }
+  if (!back) vr.spent = false; else if (panel.visible) { vr.spent = true; summon(false); } else if (!vr.spent) leave();       // B or Y: away with the menu, and only at the next press out of the photograph
+  if (panel.visible) point(right);
   return photo.open ? [0, 0] : [x, y];
 }
 function rigUnderHead(p = me) { const h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y); rig.position.x = p.x - (c * h.x + s * h.z); rig.position.z = -p.y - (-s * h.x + c * h.z); }
@@ -639,23 +697,19 @@ function step(dt, now) {
   up.value = sky.material.uniforms.first.value ? damp(up.value, height > storey ? 1 : 0, 8, dt) : 0;
   swing(dt);
 
-  const words = photo.near && !p && !busy && !inVR && !HAND ? [`Space: the photograph taken here, ${photo.near.pictures[0].place}, ${taken(photo.near.pictures[0])}`] : [];      // fingers get the button, no words
   if (walking && !busy && !p) for (const d of doors) {
     if (d.from !== me.area || Math.abs(me.z - d.z) > .7) continue;
     const away = (d.x - me.x) * d.in[0] + (d.y - me.y) * d.in[1], side = Math.abs((d.x - me.x) * d.in[1] - (d.y - me.y) * d.in[0]);
     if (away < -.1 || away > 1.3 || side > d.half + .1) continue;
-    const looking = -Math.sin(me.yaw) * d.in[0] + Math.cos(me.yaw) * d.in[1];
     if (away < .47 && speed.x * d.in[0] + speed.y * d.in[1] > .25) { $('hint').classList.remove('on'); pass(d); break; }
-    if (looking > .6 && !inVR) words.unshift(d.text);
   }
-  if (words.length && walking && !busy) say(words.join('. '), .3);
   if (performance.now() > said) $('hint').classList.remove('on');
 }
 
 // for viewer/test and for looking things up in the console
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
-  THREE, me, timing, areas, files, pictures, photo, shells, plate, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
+  THREE, me, timing, areas, files, pictures, photo, shells, plate, panel, beam, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; }, get aimed() { return aimed; },
   put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
