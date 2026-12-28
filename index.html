@@ -5,7 +5,7 @@
 <title>Venset</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- nothing may come from anywhere but this folder; the decoders of pictures and meshes are WebAssembly -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; frame-src 'self'">
 <!-- where world.json, the three models and the sky pictures lie; scripts/pack.sh changes this to data/ in the ship folder -->
 <meta name="assets" content="data/">
 <link rel="icon" href="data:,">
@@ -21,6 +21,12 @@
 <div id="stick" aria-hidden="true"><i></i></div>
 <button id="next" type="button" aria-label="Next photograph" hidden></button>
 <button id="shutter" type="button" hidden></button>
+<button id="tree" type="button" aria-keyshortcuts="T" aria-haspopup="dialog" hidden>Family tree <kbd aria-hidden="true">T</kbd></button>
+<!-- family-tree.html is put beside this page by scripts/pack.sh, from the venset-research folder -->
+<dialog id="treebox" aria-label="Family tree">
+  <button id="treeback" type="button">Back to the house</button>
+  <iframe title="The families of Trygve and Martha"></iframe>
+</dialog>
 
 <main id="start">
   <h1>Venset</h1>

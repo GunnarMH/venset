@@ -52,7 +52,20 @@ progress::-moz-progress-bar { background: var(--ink); }
 .photograph #shutter::after { transform: rotate(-45deg); }
 #next::before { content: ''; position: absolute; left: 16px; top: 18px; width: 16px; height: 16px; border: solid #fff2d6; border-width: 3px 3px 0 0; transform: rotate(45deg); }
 
-@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } }
+/* the family tree, offered where the two portraits hang: a paper label at the lower right, then the page over the whole house */
+#tree { position: fixed; right: 40px; bottom: 48px; padding: .55em 1.1em; border: 1px solid #3a2618; box-shadow: inset 0 0 0 3px #f3e8cd, inset 0 0 0 4px #b89b62, 0 3px 14px #0006; color: #3a2618; background: #f3e8cd; touch-action: manipulation; }
+#tree:hover:enabled { background: #fff6e0; }
+#tree kbd { margin-left: .5em; padding: .05em .45em; border: 1px solid #8a6f4a; border-radius: 3px; font: inherit; font-size: .8em; }
+#tree[hidden] { display: none; }
+#treebox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }
+#treebox[open] { display: flex; flex-direction: column; }
+#treeback { align-self: flex-start; margin: calc(.45rem + env(safe-area-inset-top)) .8rem .45rem; padding: .4em 1.1em; font-size: 1rem; }
+#treeback:focus-visible { outline-color: #3a2618; }
+#treeback::before { content: '\2190\00a0\00a0'; }
+#treebox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
+#treebox::backdrop { background: #111814; }
+
+@media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #shutter:not([hidden]), body.walking #next:not([hidden]) { display: block; } #tree { right: 28px; bottom: 226px; } #tree kbd { display: none; } }
 /* a narrow phone: the prompt goes above the stick and the button, not under them */
-@media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 236px; } }
+@media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } #tree { bottom: 236px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

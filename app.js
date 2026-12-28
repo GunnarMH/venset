@@ -396,7 +396,7 @@ let labelled = '';
 function label() {
   const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, now = `${p?.id} ${s?.id} ${inVR}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
-  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('next').hidden = !p || !many || inVR;
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s || inVR; $('tree').hidden = s?.id !== TREE_AT || inVR; $('next').hidden = !p || !many || inVR;
   $('shutter').setAttribute('aria-label', p ? 'Back to the house' : `The photograph taken here: ${s?.pictures[0].place}`);
   if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
   plate.visible = inVR && !!s; if (!plate.visible) return;
@@ -413,16 +413,34 @@ function carryPlate(dt) {                                   // follows the head 
 }
 $('shutter').addEventListener('click', () => { toggle(); canvas.focus(); }); $('next').addEventListener('click', () => { another(); canvas.focus(); });
 
+// ---------------------------------------------------------------- the family tree, where the portraits of Trygve and Martha hang
+
+// A page of its own, family-tree.html (made in venset-research/family-tree, brought here by scripts/pack.sh), laid over the house. The house waits
+// behind it just as it was, an open photograph too, and the page is kept for the next time.
+const TREE_AT = '730814FA', treeBox = $('treebox'), treePage = treeBox.querySelector('iframe');      // the ring by the sofa
+let mouseHeld = false;                                      // the mouse was looking round when the tree was opened
+function openTree() {
+  if (!walking || busy || treeBox.open || renderer.xr.isPresenting || (photo.spot ?? photo.near)?.id !== TREE_AT) return;
+  keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = ''; mouseHeld = locked();
+  if (!treePage.hasAttribute('src')) treePage.src = 'family-tree.html?embed=1';
+  treeBox.showModal(); if (mouseHeld) document.exitPointerLock();
+}
+$('tree').addEventListener('click', openTree);
+$('treeback').addEventListener('click', () => { treeBox.close(); if (mouseHeld) lock(); });
+treeBox.addEventListener('close', () => { canvas.focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+addEventListener('message', e => { if (e.source === treePage.contentWindow && e.data === 'venset:close-tree') treeBox.close(); });      // Esc, pressed inside the page
+
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
 
 const keys = new Set(), stick = { x: 0, y: 0 }, speed = { x: 0, y: 0 };
 const MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] }, TURNS = { ArrowLeft: 1, ArrowRight: -1 };
 addEventListener('keydown', e => {
-  if (!walking || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!walking || treeBox.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Home' || e.code === 'KeyH') { e.preventDefault(); home(); }
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle(); }
+  if (e.code === 'Space' && e.target !== $('tree')) { e.preventDefault(); if (!e.repeat) toggle(); }
   if (e.code === 'Escape') leave();
   if (e.code === 'KeyN' && !e.repeat) another();
+  if (e.code === 'KeyT' && !e.repeat) openTree();
   if (e.code in MOVES || e.code in TURNS || e.code.startsWith('Shift')) { e.preventDefault(); keys.add(e.code); if (!e.repeat && !busy) shut = false; }
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -445,7 +463,7 @@ canvas.addEventListener('pointermove', e => {
 });
 const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.far < 5 && e.type === 'pointerup' && e.pointerType === 'mouse'; drag = null; canvas.classList.remove('dragging'); if (click) lock(); };
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
-document.addEventListener('pointerlockchange', () => { if (!locked() && document.hasFocus()) leave(); if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
+document.addEventListener('pointerlockchange', () => { if (treeBox.open) return; if (!locked() && document.hasFocus()) leave(); if (walking) say(locked() ? 'Esc frees the mouse' : 'Drag to look, or click to look with the mouse again', 4); });
 
 const ring = $('stick'), knob = ring.firstElementChild;
 const push = e => { const b = ring.getBoundingClientRect(), r = b.width / 2, x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r, n = Math.max(1, Math.hypot(x, y)); stick.x = x / n; stick.y = -y / n; knob.style.transform = `translate(${stick.x * r * .6}px, ${-stick.y * r * .6}px)`; };
@@ -499,6 +517,7 @@ function rigUnderHead(p = me) { const h = camera.position, c = Math.cos(rig.rota
 
 let last = 0;
 function tick(now) {
+  if (treeBox.open) return;                                 // the house rests while the family tree lies over it
   if (!files.ground.root && now - last < 30) return;        // while loading: the sky turns slowly and leaves the machine to the loader
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (held) { const [x, y, z] = held.eye, [a, b, c] = held.target; rig.position.set(0, 0, 0); camera.position.set(x, z, -y); camera.lookAt(a, c, -b); }
