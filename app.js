@@ -34,15 +34,33 @@ THREE.Frustum.prototype.intersectsObject = function (o) { const b = o.geometry?.
 
 // The look of the house: day as it was painted, night, or an old photograph (MODES.md). A look is a handful of numbers, made into one matrix that every
 // material lays on its finished sRGB colour. A matrix gives the same whether it comes before or after glass, dust and veil are laid over what lies behind them.
+// lift: the lamp about the visitor, how much brighter a thing is right before the eyes; dark: how far the sky picture has turned into a night sky.
 const LOOKS = {
-  day: { exposure: 1, saturation: 1, sepia: 0, tint: [1, 1, 1], dust: .35 },
-  night: { exposure: .34, saturation: .6, sepia: 0, tint: [.82, 1, 1.2], dust: .55 },
-  old: { exposure: .97, saturation: .18, sepia: .85, tint: [1, 1, 1], dust: 1 },
+  day: { exposure: 1, saturation: 1, sepia: 0, tint: [1, 1, 1], dust: .35, lift: 0, dark: 0 },
+  night: { exposure: .34, saturation: .6, sepia: 0, tint: [.82, 1, 1.2], dust: .55, lift: .9, dark: 1 },
+  old: { exposure: .97, saturation: .32, sepia: .68, tint: [1, 1, 1], dust: 1, lift: 0, dark: 0 },
 };
 const PAPER = [1.16, .94, .68], GREY = [.299, .587, .114], LOOK_SECONDS = .8;       // what white and grey become in full sepia; how much each colour counts for brightness
+const REACH = 1.6, NIGHT_SKY = { land: [.015, .03, .068], air: [.15, .26, .46] };       // metres at which the lamp has lost half its lift; the colours on the screen of the darkest and the palest in the night sky
 const GRADE = { grade: { value: new THREE.Matrix3() } };    // the one uniform all materials share
-const graded = material => { material.onBeforeCompile = shader => { Object.assign(shader.uniforms, GRADE); shader.fragmentShader = 'uniform mat3 grade;\n' + shader.fragmentShader.replace(/}\s*$/, 'gl_FragColor.rgb = grade * gl_FragColor.rgb; }'); }; return material; };
-const recipe = ({ exposure, saturation, sepia, tint, dust }) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => exposure * tint[r] * ((1 - sepia) * (saturation * (r === c) + (1 - saturation) * GREY[c]) + sepia * PAPER[r] * GREY[c]))).concat(dust);       // nine numbers row by row, and the dust
+const LAMP = { eye: { value: new THREE.Vector3() }, lamp: { value: new THREE.Vector2(REACH, 0) } };       // shared by all that stands in house and yard: where the eyes are; reach and lift
+const DUSK = { night: { value: 0 }, land: { value: new THREE.Vector3(...NIGHT_SKY.land) }, air: { value: new THREE.Vector3(...NIGHT_SKY.air) } };       // shared by the two skies, the one in the windows and the one over the yard
+// as: 'lit' also gets the lamp, 'sky' its own night, which takes the place of the grade; all else (photographs, marks, dust, plate, lid, veil) the grade alone.
+const graded = (material, as = 'plain') => {
+  material.customProgramCacheKey = () => as;                // or three.js would take the three for one shader
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, GRADE, as === 'lit' && LAMP, as === 'sky' && DUSK); let head = 'uniform mat3 grade;\n', end = 'gl_FragColor.rgb = grade * gl_FragColor.rgb;';
+    if (as === 'lit') {
+      shader.vertexShader = 'varying vec3 here;\n' + shader.vertexShader.replace('#include <project_vertex>', '$&\nhere = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      head += 'uniform vec3 eye; uniform vec2 lamp; varying vec3 here;\n'; end += ' vec3 off = (here - eye) / lamp.x; gl_FragColor.rgb *= 1. + lamp.y / (1. + dot(off, off));';
+    }
+    // brightness weighed by blue, so that leaves and grass fall dark and air and water stay pale
+    if (as === 'sky') { head += 'uniform float night; uniform vec3 land, air;\n'; end = 'vec3 day = gl_FragColor.rgb; gl_FragColor.rgb = mix(grade * day, mix(land, air, pow(dot(day, vec3(.2, .2, .6)), 1.5)), night);'; }
+    shader.fragmentShader = head + shader.fragmentShader.replace(/}\s*$/, end + ' }');
+  };
+  return material;
+};
+const recipe = ({ exposure, saturation, sepia, tint, dust, lift, dark }) => [0, 1, 2].flatMap(r => [0, 1, 2].map(c => exposure * tint[r] * ((1 - sepia) * (saturation * (r === c) + (1 - saturation) * GREY[c]) + sepia * PAPER[r] * GREY[c]))).concat(dust, lift, dark);       // nine numbers row by row, then the dust, the lamp and the night sky
 const mood = { name: 'day', now: recipe(LOOKS.day), from: null, to: null, t: 1 };
 function wear(name) {
   Object.assign(mood, { name, from: mood.now, to: recipe(LOOKS[name]), t: 0 });
@@ -51,7 +69,7 @@ function wear(name) {
 const wearOr = name => wear(mood.name === name ? 'day' : name);        // the key or button of the look one has takes it off
 function ease(dt) {
   if (mood.t >= 1) return; mood.t = Math.min(1, mood.t + dt / LOOK_SECONDS); const k = mood.t * mood.t * (3 - 2 * mood.t);
-  mood.now = mood.to.map((v, i) => mood.from[i] + (v - mood.from[i]) * k); GRADE.grade.value.set(...mood.now.slice(0, 9));
+  mood.now = mood.to.map((v, i) => mood.from[i] + (v - mood.from[i]) * k); GRADE.grade.value.set(...mood.now.slice(0, 9)); LAMP.lamp.value.y = mood.now[10]; DUSK.night.value = mood.now[11];
 }
 
 const scene = new THREE.Scene();
@@ -59,6 +77,7 @@ const camera = new THREE.PerspectiveCamera(65, 1, .05, 200);
 camera.rotation.order = 'YXZ';
 const rig = new THREE.Group();                              // stands on the floor under the visitor; turned only in VR
 rig.add(camera); scene.add(rig);
+scene.onBeforeRender = (_, __, eyes) => { LAMP.eye.value.setFromMatrixPosition(eyes.matrixWorld); };       // the lamp goes where the picture is taken from; in a headset one lamp for both eyes
 
 // The sky is read straight from the equirect picture for every pixel: no cube map, no loss of sharpness.
 // u = 0.5 looks along +x of the house and +y (glTF -z) lies a quarter to the left, as world.json records.
@@ -72,7 +91,7 @@ const sky = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), graded(new THREE.Shad
       gl_FragColor = vec4(mix(texture2D(ground, uv).rgb, texture2D(first, uv).rgb, up), 1.);
       #include <colorspace_fragment>
     }`,
-})));
+}), 'sky'));
 sky.frustumCulled = false; sky.renderOrder = 1000; sky.visible = false; scene.add(sky);
 
 // a dark sheet before the eyes, for the change of area; drawn in the scene so that it works in the headset too
@@ -226,7 +245,7 @@ async function model({ file, what, tell }) {
   root.traverse(o => {
     o.matrixAutoUpdate = false;
     if (!o.isMesh) return;
-    graded(o.material).forceSinglePass = true; if (o.material.alphaTest) o.material.alphaToCoverage = true;       // soft edges on the leaves instead of flicker
+    graded(o.material, o.material.name === 'yard.sky' ? 'sky' : 'lit').forceSinglePass = true; if (o.material.alphaTest) o.material.alphaToCoverage = true;       // soft edges on the leaves instead of flicker
     meshes.push(o);
     for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) a.onUpload(function () { this.array = null; });
   });
@@ -636,7 +655,7 @@ function step(dt, now) {
 // for viewer/test and for looking things up in the console
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
-  THREE, me, timing, areas, files, pictures, photo, shells, plate, motes, mood, LOOKS, GRADE, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
+  THREE, me, timing, areas, files, pictures, photo, shells, plate, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, get walking() { return walking; },
   put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
