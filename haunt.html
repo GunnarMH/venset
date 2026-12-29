@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Venset</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- the hunt (HUNT.md). Nothing links here, and no search engine is to list it -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self' blob:; frame-src 'self'">
+<!-- as in index.html; scripts/pack.sh changes it in the same way -->
+<meta name="assets" content="data/">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="haunt.css">
+<script type="module" src="haunt.js"></script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The house at night, seen from where you stand"></canvas>
+
+<div id="hint" role="status"></div>
+<div id="loading" hidden><span></span><progress max="1" value="0"></progress></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<!-- What app.js asks for and the hunt has no use for: the menu, the photographs, the family tree, the way into a headset. Never shown, and haunt.js keeps their keys away from the house -->
+<div id="aside" hidden>
+  <div id="caption"><b></b><span></span><small></small></div>
+  <div id="menu"><button id="lines" type="button"></button><div id="choices" hidden><button id="night" type="button"><kbd>N</kbd></button><button id="old" type="button"></button><button id="family" type="button"></button><button id="sound" type="button" aria-pressed="true"></button></div></div>
+  <button id="next" type="button" hidden></button><button id="volume" type="button" hidden></button><button id="station" type="button" hidden></button><button id="shutter" type="button" hidden></button>
+  <dialog id="treebox"><button id="treeback" type="button"></button><iframe title="Not used here"></iframe></dialog>
+  <dialog id="bookbox"><button id="bookback" type="button"></button><iframe title="Not used here"></iframe></dialog>
+  <p id="vrkeys" hidden></p><button id="vr" type="button" hidden></button>
+</div>
+
+<main id="start">
+  <button id="walk" type="button" disabled>Begin</button>
+  <div id="progress"><progress max="1" value="0" aria-label="Loading"></progress><span></span></div>
+  <p id="asleep">The page has not started. If you opened haunt.html straight from the disk, the browser does not let it read its own files: run <code>python3 -m http.server</code> in this folder and open the address it gives.</p>
+</main>
+</body>
+</html>

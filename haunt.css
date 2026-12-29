@@ -1,0 +1,6 @@
+/* the hunt's page on top of style.css: one word on the start page, and the bar beneath it without any, unless something went wrong */
+#progress span { display: none; }
+#progress.failed span { display: inline; }
+#progress.done { visibility: hidden; }
+#start #walk { background: #2b3a40; }
+#start #walk:hover:enabled { background: #38494f; }

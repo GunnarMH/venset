@@ -71,22 +71,29 @@ progress::-moz-progress-bar { background: var(--ink); }
 .radio#shutter::before { inset: 26px 40px 26px 20px; border: 0; border-radius: 0; background: #fff2d6; box-shadow: none; clip-path: polygon(0 32%, 42% 32%, 100% 0, 100% 100%, 42% 68%, 0 68%); }
 .radio.on#shutter::after { content: ''; position: absolute; left: 20px; top: 18px; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle, transparent 0 9px, #fff2d6 9.5px 11.5px, transparent 12px 17px, #fff2d6 17.5px 19.5px, transparent 20px); clip-path: polygon(50% 50%, 100% 12%, 100% 88%); }
 #next::before { content: ''; position: absolute; left: 16px; top: 18px; width: 16px; height: 16px; border: solid #fff2d6; border-width: 3px 3px 0 0; transform: rotate(45deg); }
+/* by a bookshelf: a book; and the two small buttons that cycle the stations and the volumes, each showing the one it goes to next */
+.book#shutter::before { inset: 20px 26px; border: 3px solid #fff2d6; border-left: 7px solid #fff2d6; border-radius: 3px 5px 5px 3px; background: none; box-shadow: none; }
+.book#shutter::after { content: ''; position: absolute; left: 39px; top: 34px; width: 15px; height: 3px; background: #fff2d6; box-shadow: 0 7px 0 #fff2d6; }
+#station, #volume { position: fixed; right: 54px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; color: #fff2d6; font: 600 22px/1 Georgia, 'Times New Roman', serif; touch-action: manipulation; }
+.walking #station:not([hidden]), .walking #volume:not([hidden]) { display: block; }
+#volume { bottom: 150px; width: 56px; height: 56px; }
+#station { bottom: 216px; width: 56px; height: 56px; }
 
-/* the family tree, a page over the whole house */
-#treebox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }
-#treebox[open] { display: flex; flex-direction: column; }
-#treeback { align-self: flex-start; margin: calc(.45rem + env(safe-area-inset-top)) .8rem .45rem; padding: .4em 1.1em; font-size: 1rem; }
-#treeback:focus-visible { outline-color: #3a2618; }
-#treeback::before { content: '\2190\00a0\00a0'; }
-#treebox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
-#treebox::backdrop { background: #111814; }
+/* the family tree and the library, each a page over the whole house */
+#treebox, #bookbox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }
+#treebox[open], #bookbox[open] { display: flex; flex-direction: column; }
+#treeback, #bookback { align-self: flex-start; margin: calc(.45rem + env(safe-area-inset-top)) .8rem .45rem; padding: .4em 1.1em; font-size: 1rem; }
+#treeback:focus-visible, #bookback:focus-visible { outline-color: #3a2618; }
+#treeback::before, #bookback::before { content: '\2190\00a0\00a0'; }
+#treebox iframe, #bookbox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
+#treebox::backdrop, #bookbox::backdrop { background: #111814; }
 
 @media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #next:not([hidden]) { display: block; } #choices kbd { display: none; } }
 /* no room beside the open menu: the caption waits until it is shut; and none beside the three lines: the caption goes under them */
 @media (max-width: 960px) { body:has(#choices:not([hidden])) #caption { visibility: hidden; } }
 @media (max-width: 640px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
 /* a phone on its side: the arrow stands beside the round button, not above it, where the menu's four rows reach */
-@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } }
+@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } #volume { right: 140px; bottom: 62px; } #station { right: 206px; bottom: 62px; } }
 /* a narrow phone: a warning goes above the stick and the button, not under them */
 @media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

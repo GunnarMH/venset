@@ -14,7 +14,13 @@ A phone or a Quest on the same network opens http://<address of this computer>:8
 Mouse to look, W A S D or arrows to walk, Shift to run, Home back to the front door.
 Where a small ring glows on the floor, a round button appears, and Space shows the
 photograph taken there. In the living room the same button, with a loudspeaker on it,
-turns the radio in the corner on and off.
+turns the radio in the corner on and off. While the radio is on or near, keys 1 to 7
+choose a station: 1 the waltzes, 2 to 6 the five volumes read aloud, 7 the hiss
+between; a small round button with the station's number, above the large one, steps to
+the next. At the bookshelves in the living room and in the bedroom above, the round
+button becomes a book and opens the library: a page of its own, with the picture and
+the brief first and More details beyond. Keys 1 to 5 choose a volume there, and a
+small button above the round one opens the next.
 
 The three lines at the upper right (or the key M) open the menu: night, the look of
 an old photograph, the family tree of Trygve and Martha, and the sound on or off. The
@@ -29,4 +35,6 @@ made in code; three are old or free recordings, credited there.
 The tree is the page family-tree.html, which also works by itself, with
 family-tree-poster.jpg to print. Both are made by build_tree.py in the folder venset-research/family-tree
 from the ancestry ledger in venset-ancestors/research, and copied here by
-viewer/scripts/pack.sh: change them there, not here.
+viewer/scripts/pack.sh: change them there, not here. The library is the page
+volumes.html with its pictures in covers/, made by build_library.py in
+venset-research/library from the five volumes, and copied here the same way.

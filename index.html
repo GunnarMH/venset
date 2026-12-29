@@ -30,18 +30,24 @@
 </div>
 <div id="stick" aria-hidden="true"><i></i></div>
 <button id="next" type="button" aria-label="Next photograph" hidden></button>
+<button id="volume" type="button" hidden></button>
+<button id="station" type="button" hidden></button>
 <button id="shutter" type="button" hidden></button>
-<!-- family-tree.html is put beside this page by scripts/pack.sh, from the venset-research folder -->
+<!-- family-tree.html and volumes.html are put beside this page by scripts/pack.sh, from the venset-research folder -->
 <dialog id="treebox" aria-label="Family tree">
   <button id="treeback" type="button">Back to the house</button>
   <iframe title="The families of Trygve and Martha"></iframe>
+</dialog>
+<dialog id="bookbox" aria-label="The library">
+  <button id="bookback" type="button">Back to the house</button>
+  <iframe title="The Venset library"></iframe>
 </dialog>
 
 <main id="start">
   <h1>Venset</h1>
   <p class="sub">The farmhouse as it stood in 2020</p>
-  <p class="keys mouse">Look with the mouse, Esc frees it. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, a round button appears, and Space shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound — N, O, T and L at any time (L for lyd; S also turns the sound while the menu is open, since S walks backwards).</p>
-  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound.</p>
+  <p class="keys mouse">Look with the mouse, Esc frees it. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. Where a small ring glows on the floor, a round button appears, and Space shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound — N, O, T and L at any time (L for lyd; S also turns the sound while the menu is open, since S walks backwards). By the living-room radio the round button turns the set on, and 1–7 choose a station while you stand by it. At the bookshelves in the living room and the bedroom above, the round button opens the library: 1–5 choose a volume.</p>
+  <p class="keys touch">Drag to look. Hold the ring at the lower left and push it to walk. Where a small ring glows on the floor, the round button shows the photograph taken there. The menu at the top holds night, an old photograph's look, the family tree and the sound. By the radio and the bookshelves small buttons appear: one cycles the stations, one the volumes.</p>
   <p class="keys" id="vrkeys" hidden>In the headset, X on the left controller opens the menu.</p>
   <div class="go">
     <button id="walk" disabled>Walk in</button>
