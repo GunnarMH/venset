@@ -111,7 +111,8 @@ progress::-moz-progress-bar { background: var(--ink); }
 #cardbox::backdrop { background: #0c11138c; }
 #cardbox article { margin: 13px; padding: 1.5rem 1.7rem 1.1rem; border: 3px double #a07838; box-shadow: 0 0 0 1px #2a1b10; background: radial-gradient(ellipse at 50% 40%, #f8f0dc, #efe3c8 75%, #e6d6b2); font-family: Baskerville, 'Hoefler Text', 'Libre Baskerville', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
 #cardbox h2 { margin: 0 0 .7rem; font: 400 clamp(1.5rem, 5vw, 1.95rem)/1.15 'Big Caslon', Didot, Baskerville, 'Palatino Linotype', Palatino, Georgia, serif; text-align: center; }
-#cardtext { margin: 0; font-size: 1.12rem; line-height: 1.58; }
+#cardtext { margin: 0; font-size: 1.12rem; line-height: 1.58; white-space: pre-line; }
+#cardpictures img { display: block; width: 100%; height: auto; margin: 1rem 0 0; }
 #cardbox footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 #cardsource { color: #75695a; font-size: .88rem; }
 #cardback { padding: .4em 1.1em; font-size: 1rem; background: #3a2618; color: #f8f0dc; }

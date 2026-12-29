@@ -1,8 +1,9 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks, the radio and the wall clock AUDIO.md, the haunted night HUNT.md, the side quests, the framed cards and the album on the kitchen table SIDEQUESTS.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks, the radio and the wall clock AUDIO.md, the haunted night HUNT.md, the side quests and the album on the kitchen table SIDEQUESTS.md, the framed cards CARDS.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
 import { makeAlbum } from './album.js';
+import { makeStakes } from './stakes.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('view'), start = $('start'), walkButton = $('walk'), vrButton = $('vr');
@@ -274,7 +275,7 @@ async function describe() {
   first = A.first.floor_z; storey = first;
   areas.house = { nav: new Nav(nav.house, maps), near: .05, far: 200 };
   areas.outside = { nav: new Nav(nav.outside, maps), near: .1, far: Math.max(4000, A.outside.camera_far_at_least) };
-  me.eyeHeight = world.eye_height.value; hangPhotographs(await json(ASSETS + 'pano.json').catch(e => { console.warn(e); return { photographs: [] }; }));
+  me.eyeHeight = world.eye_height.value; hangPhotographs(await json(ASSETS + 'pano.json').catch(e => { console.warn(e); return { photographs: [] }; })); hangCards(await json('content/cards.json').catch(e => { console.warn(e); return { cards: [] }; }));
 
   // where the two models meet; nothing announces them, one walks into them. in: the way one walks through; at: where one comes out, and what one looks at
   const f = D.front_door, v = D.veranda_door, [vx, vy, vz] = v.house.centre.house_xyz, deck = A.outside.veranda.house_xyz;
@@ -299,7 +300,7 @@ function put(area, { x, y, z, yaw, pitch = 0 }, anywhere = false) {
 // what is there to be seen: the area one stands in with its marks, or nothing but the photograph
 function lay() {
   for (const [name, f] of Object.entries(files)) { if (f.root) f.root.visible = f.area === me.area && !photo.full; if (photo.marks[name]) photo.marks[name].visible = !!f.root?.visible && !guest.asleep; }
-  sky.visible = me.area === 'house' && !photo.full; if (photo.full) lid.visible = false;
+  sky.visible = me.area === 'house' && !photo.full; if (photo.full) lid.visible = false; if (card.stakes) card.stakes.visible = !!files.outside.root?.visible && !guest.asleep;
 }
 
 // One file after the other, so that no two are unpacked at once. Fetched ahead, it says nothing; as soon as somebody waits for it, the bar shows.
@@ -493,7 +494,7 @@ function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1))
 let labelled = '';
 function label() {
   const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, offer = p ? 'photo' : offerNow(), shelf = offer === 'book', thing = KINDS[offer], set = offer === 'radio', gate = offer === 'door', small = p || inVR ? null : KINDS[offerNext()],
-    next = (book.at + 1) % BOOKS, now = `${p?.id} ${s?.id} ${offer} ${small?.sign} ${quest.near?.no} ${card.near?.no} ${!!book.near} ${radio.near} ${book.at} ${radio.on} ${radio.station} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
+    next = (book.at + 1) % BOOKS, now = `${p?.id} ${s?.id} ${offer} ${small?.sign} ${quest.near?.no} ${card.near?.id} ${!!book.near} ${radio.near} ${book.at} ${radio.on} ${radio.station} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
   document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !p && !offer || inVR; $('shutter').classList.toggle('radio', set); $('shutter').classList.toggle('book', shelf); $('shutter').classList.toggle('on', set && radio.on); $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
   $('station').hidden = !radio.near || !radio.on || inVR || !!p || !!s; $('station').textContent = radio.station + 1; $('station').setAttribute('aria-label', `Next station: ${RADIO[(radio.station + 1) % RADIO.length].name}`);
@@ -649,8 +650,10 @@ function setDown() {                                        // as the family tre
   if (choices.hidden) freeMouse(); else shutMenu(false); keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
 }
 function openCard(c) {
-  if (!walking || busy || laid() || photo.open || guest.asleep || renderer.xr.isPresenting) return; setDown(); card.at = c.no;
-  $('cardtitle').textContent = c.title; $('cardtext').textContent = c.text; $('cardsource').textContent = c.source; cardBox.showModal(); cardBox.scrollTop = 0;
+  if (!walking || busy || laid() || photo.open || guest.asleep || renderer.xr.isPresenting) return; setDown(); card.at = c.id;
+  $('cardtitle').textContent = c.title; $('cardtext').textContent = c.text; $('cardsource').textContent = c.source;
+  $('cardpictures').replaceChildren(...(c.pictures ?? []).map(src => { const i = new Image(); i.alt = ''; i.onerror = () => i.remove(); i.src = src; return i; }));       // fetched now and not before; one that is missing is left out
+  cardBox.showModal(); cardBox.scrollTop = 0;
 }
 const putAway = box => { box.close(); if (mouseHeld) lock(); };
 $('cardback').addEventListener('click', () => putAway(cardBox)); cardBox.addEventListener('click', e => { if (e.target === cardBox) putAway(cardBox); });      // the dialog itself is only hit beside the card
@@ -708,14 +711,15 @@ const FINDS = [
   { no: 6, name: 'Oluf and Fina', x: -5.55, y: -.35, z: .125, reach: .9 },                 // living.Display_cabinet, glass doors, the ships on top
 ];
 const quest = { near: null, at: -1 };           // near: the cupboard one stands before; at: the side quest last opened, -1 before any
-// The framed cards: a few lines each, about the very spot. area: house or outside; the owner will send more, and each is one entry here (SIDEQUESTS.md section 8).
-const CARDS = [
-  { no: 1, title: 'Olde the lumberjack', area: 'outside', x: -18.71, y: -4.8, z: -.57, reach: 1.6,       // the open doorway in the storehouse's west gable, towards the barn and the field behind it
-    text: 'Olde was Martha Johansen, who lived alone at Venset into her eighties and would not be helped. She cut her own firewood and kept her own stove through the dark winters and the long summers; the family says she was strong for her age and knew how to look after herself. This is where she went to chop her wood.', source: 'Family memory, M-018.' },
-  { no: 2, title: 'The forbidden radio', area: 'house', x: -2.6, y: -.95, z: -.055, reach: .9,          // the living room, two steps in from the hall
-    text: 'During the occupation it was forbidden for Norwegian civilians to keep a radio. Trygve and Martha kept one all the same, to hear the news from Britain. It was hidden in a secret place under the floor of this room, and if a German car came up the road it had to be covered and put out of sight as quickly as could be done. The family does not know where under the floor it lay.', source: 'Family memory, M-006.' },
-];
-const card = { near: null, at: 0 };             // near: the card one stands at; at: the one last read
+// The framed cards: a few lines each, about the very spot. They are content and not code: content/cards.json, with their pictures in content/cards/<id>/ (CARDS.md), written by hand or with the desk
+// editor (EDITOR.md). area: house or outside; reach: how near a visitor must stand; letter: the owner's mark on the plan of the yard, or null.
+const CARDS = [];
+const card = { near: null, at: null, stakes: null };         // near: the card one stands at; at: the id of the one last read; stakes: their marks in the yard (stakes.js)
+function hangCards({ cards }) {
+  for (const c of cards) { c.at = areas[c.area]?.nav.stand(c.x, c.y, c.z); if (c.at) CARDS.push(c); else console.warn(`no room to stand at the card ${c.id}`); }
+  const yard = CARDS.filter(c => c.area === 'outside'); if (!yard.length) return;
+  card.stakes = makeStakes(yard.map(c => ({ x: c.x, y: c.y, z: areas.outside.nav.floor(c.x, c.y, c.z)?.z ?? c.z })), graded, SHARP); scene.add(card.stakes); const { map } = card.stakes.material; pictures.set(map, { bytes: map.image.width ** 2 * 4 * 4 / 3, format: 'stakes' });
+}
 // The photograph album on the kitchen table (album.js): its middle, the floor, the height of the table's top (kitchen.Table_top), and how far it is turned from the table's edge, so that whoever comes in from the hall can read it.
 const ALBUM = { x: 2.77, y: -.8, z: .005, top: .735, turn: -12 * RAD, reach: .95, open: true };
 const album = { near: null, meshes: [] };

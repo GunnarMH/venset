@@ -27,8 +27,9 @@ bedroom, the one in the utility room, the painted chest in the hall, the small o
 the top of the stairs, the old one with two doors just inside the living room and the
 one with glass doors under the ships. Stand before one and the round button becomes a
 star; it, or the key F, opens the side quest found there. A framed card on the button
-means a few lines about that very spot (or C); one is in the living room, one by the
-storehouse. A small picture means the photograph album on the kitchen table (or P).
+means a few lines about that very spot (or C); one is in the living room, the others
+stand in the yard, in the fields and by the road, each at a small card on a stake. A
+small picture means the photograph album on the kitchen table (or P).
 Where two such things stand close together, a small button above the round one opens
 the second.
 
@@ -52,3 +53,4 @@ side quests are the page sidequests.html with their pictures in quest-covers/, m
 by build_sidequests.py in venset-research/sidequests and copied here the same way.
 The album is the page album.html with its eleven photographs in album/: newspaper
 pictures and family copies whose rights are not cleared for publication.
+The words of the framed cards, and their pictures, are in content/.
