@@ -22,10 +22,15 @@ button becomes a book and opens the library: a page of its own, with the picture
 the brief first and More details beyond. Keys 1 to 5 choose a volume there, and a
 small button above the round one opens the next.
 
-Six things in the house hold a side quest: the wall clock in the living room, the
-drawers on the landing, the photograph album in the living room, the chest in the
-hall, the tin in the red bedroom and the model boat in the hall. Stand before one
-and the round button becomes a small star; it opens the side quest found there.
+Six cupboards in the house hold a side quest: the tall one in the corner of the rose
+bedroom, the one in the utility room, the painted chest in the hall, the small one at
+the top of the stairs, the old one with two doors just inside the living room and the
+one with glass doors under the ships. Stand before one and the round button becomes a
+star; it, or the key F, opens the side quest found there. A framed card on the button
+means a few lines about that very spot (or C); one is in the living room, one by the
+storehouse. A small picture means the photograph album on the kitchen table (or P).
+Where two such things stand close together, a small button above the round one opens
+the second.
 
 The three lines at the upper right (or the key M) open the menu: night, the look of
 an old photograph, the family tree of Trygve and Martha, and the sound on or off. The
@@ -45,3 +50,5 @@ volumes.html with its pictures in covers/, made by build_library.py in
 venset-research/library from the five volumes, and copied here the same way. The
 side quests are the page sidequests.html with their pictures in quest-covers/, made
 by build_sidequests.py in venset-research/sidequests and copied here the same way.
+The album is the page album.html with its eleven photographs in album/: newspaper
+pictures and family copies whose rights are not cleared for publication.

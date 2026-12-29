@@ -73,15 +73,24 @@ progress::-moz-progress-bar { background: var(--ink); }
 /* by a bookshelf: a book; and the two small buttons that cycle the stations and the volumes, each showing the one it goes to next */
 .book#shutter::before { inset: 20px 26px; border: 3px solid #fff2d6; border-left: 7px solid #fff2d6; border-radius: 3px 5px 5px 3px; background: none; box-shadow: none; }
 .book#shutter::after { content: ''; position: absolute; left: 39px; top: 34px; width: 15px; height: 3px; background: #fff2d6; box-shadow: 0 7px 0 #fff2d6; }
-#station, #volume, #sidequest { position: fixed; right: 54px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; color: #fff2d6; font: 600 22px/1 Georgia, 'Times New Roman', serif; touch-action: manipulation; }
-.walking #station:not([hidden]), .walking #volume:not([hidden]), .walking #sidequest:not([hidden]) { display: block; }
+#station, #volume, #second { position: fixed; right: 54px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; color: #fff2d6; font: 600 22px/1 Georgia, 'Times New Roman', serif; touch-action: manipulation; }
+.walking #station:not([hidden]), .walking #volume:not([hidden]), .walking #second:not([hidden]) { display: block; }
 #volume { bottom: 150px; width: 56px; height: 56px; }
 #station { bottom: 216px; width: 56px; height: 56px; }
-/* before a thing that holds a side quest: a star, on the round button when that is the nearer, or on a small button of its own when another thing stands nearer still */
-#sidequest { bottom: 282px; width: 56px; height: 56px; font-size: 26px; }
-.find#shutter::before { inset: 16px; border: 0; border-radius: 0; background: #fff2d6; box-shadow: none; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+/* a side quest, a framed card, the album: a star, a card in its frame with four lines, a picture of a hill and a sun. On the round button when it is the nearest thing at hand; on this small one,
+   in the same drawing, when another stands nearer still */
+#second { bottom: 282px; width: 56px; height: 56px; }
+#second::before, #second::after { content: ''; position: absolute; }
+.find#shutter::before, .find#second::before { inset: 20%; border: 0; border-radius: 0; background: #fff2d6; box-shadow: none; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.card#shutter::before, .card#second::before { inset: 18% 26%; border: solid #fff2d6; border-width: 3px; border-radius: 1px; box-shadow: none; background: linear-gradient(#fff2d6 0 0) 50% 19% / 58% 2px no-repeat, linear-gradient(#fff2d6 0 0) 50% 41% / 58% 2px no-repeat, linear-gradient(#fff2d6 0 0) 50% 63% / 58% 2px no-repeat, linear-gradient(#fff2d6 0 0) 34% 85% / 34% 2px no-repeat; }
+.card#shutter::after { content: ''; position: absolute; inset: 11.5% 19.5%; border: 1.5px solid #fff2d6b0; border-radius: 2px; }
+.card#second::before { inset: 20% 28%; border-width: 2px; background-size: 60% 1.5px, 60% 1.5px, 60% 1.5px, 36% 1.5px; }
+.card#second::after { inset: 13% 21%; border: 1px solid #fff2d6b0; border-radius: 2px; }
+.album#shutter::before, .album#second::before { inset: 25% 18%; border: 3px solid #fff2d6; border-radius: 2px; box-shadow: none; background: radial-gradient(circle at 71% 32%, #fff2d6 0 12%, transparent 14%); }
+.album#shutter::after, .album#second::after { content: ''; position: absolute; inset: 47% 24% 31%; background: #fff2d6; clip-path: polygon(0 100%, 0 78%, 30% 8%, 40% 0, 50% 10%, 70% 62%, 82% 42%, 100% 72%, 100% 100%); }
+.album#second::before { border-width: 2px; }
 
-/* the family tree, the library and a side quest, each a page over the whole house */
+/* the family tree, the library, a side quest and the album, each a page over the whole house */
 #treebox, #bookbox, #questbox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }
 #treebox[open], #bookbox[open], #questbox[open] { display: flex; flex-direction: column; }
 #treeback, #bookback, #questback { align-self: flex-start; margin: calc(.45rem + env(safe-area-inset-top)) .8rem .45rem; padding: .4em 1.1em; font-size: 1rem; }
@@ -90,12 +99,31 @@ progress::-moz-progress-bar { background: var(--ink); }
 #treebox iframe, #bookbox iframe, #questbox iframe { flex: 1; width: 100%; min-height: 0; border: 0; border-top: 1px solid #b89b62; }
 #treebox::backdrop, #bookbox::backdrop, #questbox::backdrop { background: #111814; }
 
+/* the album: nothing but the photographs, on dark, and a cross to leave by */
+#albumbox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #0e0d0b; }
+#albumbox iframe { display: block; width: 100%; height: 100%; border: 0; }
+#albumback { position: absolute; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #0e0d0b99; color: var(--ink); font-size: 30px; line-height: 46px; opacity: .75; }
+#albumback:hover:enabled { background: #2c2a26; opacity: 1; }
+#albumbox::backdrop { background: #0e0d0b; }
+
+/* a framed card, laid before the house: parchment in a narrow wooden frame, a gold rule round the words */
+#cardbox { width: min(33rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); margin: auto; padding: 0; border: 0; overflow: auto; overscroll-behavior: contain; background: #4a3220; color: #3a2618; box-shadow: 0 0 0 1px #2a1b10, 0 14px 50px #000a; }
+#cardbox::backdrop { background: #0c11138c; }
+#cardbox article { margin: 13px; padding: 1.5rem 1.7rem 1.1rem; border: 3px double #a07838; box-shadow: 0 0 0 1px #2a1b10; background: radial-gradient(ellipse at 50% 40%, #f8f0dc, #efe3c8 75%, #e6d6b2); font-family: Baskerville, 'Hoefler Text', 'Libre Baskerville', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; }
+#cardbox h2 { margin: 0 0 .7rem; font: 400 clamp(1.5rem, 5vw, 1.95rem)/1.15 'Big Caslon', Didot, Baskerville, 'Palatino Linotype', Palatino, Georgia, serif; text-align: center; }
+#cardtext { margin: 0; font-size: 1.12rem; line-height: 1.58; }
+#cardbox footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+#cardsource { color: #75695a; font-size: .88rem; }
+#cardback { padding: .4em 1.1em; font-size: 1rem; background: #3a2618; color: #f8f0dc; }
+#cardback:hover:enabled { background: #5a3f2b; }
+#cardback:focus-visible { outline-color: #8a2e24; }
+
 @media (pointer: coarse) { .mouse { display: none; } .touch { display: block; } body.walking #stick { display: block; } body.photograph #stick, #caption small { display: none; } body.walking #next:not([hidden]) { display: block; } #choices kbd { display: none; } }
 /* no room beside the open menu: the caption waits until it is shut; and none beside the three lines: the caption goes under them */
 @media (max-width: 960px) { body:has(#choices:not([hidden])) #caption { visibility: hidden; } }
 @media (max-width: 640px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
 /* a phone on its side: the arrow stands beside the round button, not above it, where the menu's four rows reach */
-@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } #volume { right: 140px; bottom: 62px; } #station { right: 206px; bottom: 62px; } }
+@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } #volume { right: 140px; bottom: 62px; } #station { right: 206px; bottom: 62px; } #second { right: 272px; bottom: 62px; } }
 /* a narrow phone: a warning goes above the stick and the button, not under them */
 @media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

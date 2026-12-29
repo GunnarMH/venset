@@ -12,23 +12,21 @@ import * as THREE from './vendor/three.module.js';
 
 const HUNT = {
   // one chance in so many: on entering a major room, for every half minute in the house; on entering a zone of the yard, for every half minute out there; on picking up the first and the second medallion
-  odds: { 'enter-room': 1 / 50, linger: 1 / 50, yard: 1 / 120, 'linger-yard': 1 / 120, medallion: 1 / 2 },
+  odds: { 'enter-room': 1 / 30, linger: 1 / 30, yard: 1 / 120, 'linger-yard': 1 / 120, medallion: 1 / 2 },
   every: 30,                                                // seconds of lingering, walking or still
   rest: { manifestation: 120, scare: 20 },                  // seconds without a roll, a pickup's too: after any manifestation, and after a scare (the attack, the watcher's passing through, the frightened one's start)
   smear: .75,                                               // the share of smears; the rest are persons, and of the persons
   persons: { frightened: .8, watcher: .1, dark: .1 },
-  // Where it may stand, tried from the top: from .. to metres from the visitor, clear metres off walls and furniture. The first line is the brief's; the house is too
-  // small to give it outside the living room (HUNT.md section 3), so the next lines take what comes nearest to it. Every one of them is on the floor and in plain sight.
+  // Where it may stand, tried from the top: from .. to metres from the visitor, clear metres off walls and furniture. The visitor's own room has no say (owner, 2026-12-29):
+  // the spot is the first that answers to the line - 2.5 to 5 m off in the house, 4 to 8 m in the open, clear of walls, before the eyes and in their clear sight. All on the floor.
   places: {
     house: [
-      { room: 'same', from: 2.5, to: 5, clear: .6 },
-      { room: 'same', from: 2.5, to: 5, clear: .45 },
-      { room: 'next', from: 2.5, to: 5, clear: .45 },       // through an open door
-      { room: 'same', from: 2.5, to: 5, clear: .35 },       // the hem is about .31 m from the middle: it still touches nothing
-      { room: 'next', from: 2.5, to: 5, clear: .35 },
-      { room: 'same', from: 1.6, to: 2.5, clear: .45, only: ['smear'] },       // no person: so near, the frightened one would go before it had come, and the other two would take it for an advance
+      { from: 2.5, to: 5, clear: .6 },
+      { from: 2.5, to: 5, clear: .45 },
+      { from: 2.5, to: 5, clear: .35 },       // the hem is about .31 m from the middle: it still touches nothing
+      { from: 1.6, to: 2.5, clear: .45, only: ['smear'] },       // no person: so near, the frightened one would go before it had come, and the other two would take it for an advance
     ],
-    outside: [{ room: 'same', from: 4, to: 8, clear: .6 }, { room: 'same', from: 2.5, to: 8, clear: .6 }],       // the second is for the veranda, which is 3.6 m deep
+    outside: [{ from: 4, to: 8, clear: .6 }, { from: 2.5, to: 8, clear: .6 }],       // the second is for the veranda, which is 3.6 m deep
   },
   // nothing is there, and nothing acts, unseen (owner, 2026-12-29). It comes only where the visitor is looking, this many degrees to either side, with a clear line to the eyes; a throw that was won waits until there is such a place,
   // in this room or the next. And no nearness counts through a wall: at least this share of it must be in sight before it flares, comes or closes
@@ -52,9 +50,11 @@ const HUNT = {
   },
   // The quiet sounds, heard and not found. Thrown for every half minute of the night, one at a time, and never in the first ten seconds of it
   events: {
-    every: 30, first: 10, odds: { house: 1 / 2, outside: 1 / 4 },
+    every: 30, first: 10, odds: { house: 1 / 4, outside: 1 / 4 },
     from: 3, to: 8, roll: .5,                               // metres from the visitor; and how the loudness falls beyond the first of them: 5 dB less at 8 m
     wall: { gain: .7, cut: 1500 },                          // in another room or behind something: so much of it, and nothing above so many Hz
+    // two that are seen, not heard (owner, 2026-12-29): the screen dims to so much of itself (by), or is drawn that share of the way to grey (pull), for so many seconds, easing in and out
+    visual: { dim: { by: .82, seconds: 3 }, grey: { pull: .45, seconds: 3 } },
     // house, outside: the weight there, 0 never; gain as above, up to 3 m; up: metres over the floor. The steps go on the floor above, where there is one; the radio plays where it stands, for so many seconds, within so many metres of it
     list: {
       whisper: { files: ['haunt_whisper'], house: 1, outside: 1, gain: .026, up: 1.5 },
@@ -66,6 +66,10 @@ const HUNT = {
       door: { files: ['haunt_door'], house: 1, outside: 1, gain: .039, up: 1 },
       steps: { files: ['steps_above_01', 'steps_above_02', 'steps_above_03'], house: 2, outside: 0, gain: .038, above: true },
       radio: { house: 1, outside: 0, seconds: [5, 9], within: 9 },
+      owl: { files: ['haunt_owl'], house: 0, outside: 1, gain: .015, up: 3.4 },
+      far_cry: { files: ['haunt_far_cry'], house: 0, outside: 1, gain: .017, up: 2.6 },
+      dim: { house: 1, outside: 1, visual: 'dim' },
+      grey: { house: 1, outside: 1, visual: 'grey' },
     },
   },
   radio: { loud: .1, swell: 1.5 },                          // the set in the living room, playing by itself: of its full loudness, and the seconds it takes to come and to go
@@ -488,13 +492,13 @@ function glimpse([x, y, z], from = eyes()) {
 const straight = (nav, e, x, y, z) => { const far = Math.hypot(x - e.x, y - e.y), n = Math.ceil(far / .1); let h = me.z; for (let i = 1; i < n; i++) { const f = nav.floor(e.x + (x - e.x) * i / n, e.y + (y - e.y) * i / n, h); if (!f) return false; h = f.z; } return Math.abs(h - z) < .5; };
 // the places that would do, by the walking map alone: those in a straight line first, among them those before the visitor; each lot shuffled
 function* places(kind, anywhere) {
-  const { nav } = areas[me.area], here = where().room, out = me.area === 'outside', e = eyes(), step = out ? .45 : .16;
+  const { nav } = areas[me.area], out = me.area === 'outside', e = eyes(), step = out ? .45 : .16;
   for (const [tier, T] of HUNT.places[me.area].entries()) {
     if (T.only && !T.only.includes(kind)) continue; const list = [];
     for (let dx = -T.to; dx <= T.to; dx += step) for (let dy = -T.to; dy <= T.to; dy += step) {
       const x = e.x + dx + (rnd.place() - .5) * step, y = e.y + dy + (rnd.place() - .5) * step, far = Math.hypot(x - e.x, y - e.y); if (far < T.from || far > T.to) continue;
       const f = nav.floor(x, y, me.z, out ? 3 : .4); if (!f || f.head < 1.8 || clearAt(nav, f, x, y) < T.clear) continue;
-      const room = roomAt(me.area, x, y, f.z); if (!room || HUNT.never.includes(room) || (room === here) !== (T.room === 'same')) continue;
+      const room = roomAt(me.area, x, y, f.z); if (!room || HUNT.never.includes(room)) continue;
       const off = before({ x, y }); if (off > HUNT.ahead && !anywhere) continue; list.push({ x, y, z: f.z, tier, room, order: rnd.place() + (off <= HUNT.ahead ? 0 : 1) + (straight(nav, e, x, y, f.z) ? 0 : 2) });
     }
     list.sort((a, b) => a.order - b.order); yield* list.slice(0, 24);
@@ -537,7 +541,7 @@ function step(now) {
   const dt = Math.min(.25, Math.max(0, now - last) / 1000); last = now; if (!V.walking) return;
   if (faint > 0 && (faint -= dt) <= 0) hushRadio();
   if (night.phase === 'night' && !V.busy) { arrive(); time(dt); if (!night.dawn) search(dt); } if (sought && night.phase === 'night' && !shown.on) seek(dt); shine(now);
-  if (shown.on) { present(dt); if (night.phase === 'won') return; } quietly(dt); follow();
+  if (shown.on) { present(dt); if (night.phase === 'won') return; } quietly(dt); follow(); if (wash) washGrade(dt); else if (night.phase === 'night') V.GRADE.grade.value.set(...V.mood.now.slice(0, 9));
   const g = ghost; if (g && !g.still) {
     if (me.area !== g.area) { over(false); return; }        // through a door: what was in the other world stays there
     const { flare, go } = g; live(g, g.t + dt); if (flare === null && g.flare !== null) utter('gasp', g); if (g.kind === 'watcher' && go === null && g.go !== null) utter('hiss', g); if (done(g)) { over(g.flare !== null || g.go !== null); return; }
@@ -674,7 +678,7 @@ function quietly(dt) {                                      // the clock of them
   if (heard && (heard.left -= dt) <= 0) { if (heard.name === 'radio') hushRadio(); heard = null; } if (heard && (ghost || night.phase !== 'night')) breakOff();
   const { every } = HUNT.events, was = Math.floor(night.quiet / every + 1e-9); night.quiet += dt; return Math.floor(night.quiet / every + 1e-9) > was ? chance() : null;
 }
-function breakOff(seconds = .4) { if (!heard) return; if (heard.name === 'radio') hushRadio(seconds); else if (heard.voice) silence(heard.voice, seconds); heard = null; }
+function breakOff(seconds = .4) { if (!heard) return; if (heard.name === 'radio') hushRadio(seconds); else if (heard.voice) silence(heard.voice, seconds); else if (heard.visual && wash) wash.leaving = true; heard = null; }
 function chance() {
   const E = HUNT.events, why = unfit(); if (why) { note({ event: null, why }); return { event: null, why, second: night.quiet }; }
   const first = hear(), won = first < E.odds[me.area]; if (!won) { note({ event: null, first }); return { event: null, first, won, second: night.quiet }; }
@@ -682,6 +686,20 @@ function chance() {
   const name = (may.find(([, e]) => (d -= e[me.area]) < 0) ?? may.at(-1))[0]; return { ...occur(name), first, won, second: night.quiet };
 }
 const RADIO = [-7.589, -3.997, .849];                       // where it stands: RADIO_AT in app.js
+// The two that are seen and not heard: the screen dims, or its colour is drawn a share of the way to grey, for a few seconds, easing in and out. A wash over the night's own grade, set every picture
+let wash = null;                                            // { kind, t, seconds, leaving }
+const GREY = [.299, .587, .114];                            // how much of each colour there is in brightness
+function washGrade(dt) {
+  if (wash) { wash.t += dt; if (wash.leaving) wash.seconds = Math.min(wash.seconds, wash.t + .3); if (wash.t >= wash.seconds) wash = null; }
+  const B = V.mood.now.slice(0, 9), out = B.slice();
+  if (wash) {
+    const c = HUNT.events.visual[wash.kind], a = Math.max(0, Math.min(1, wash.t / .45, (wash.seconds - wash.t) / .45)), k = a * a * (3 - 2 * a);
+    if (wash.kind === 'dim') { const m = 1 - (1 - c.by) * k; for (let i = 0; i < 9; i++) out[i] = B[i] * m; }
+    else { const s = 1 - (1 - c.pull) * k, w = [0, 1, 2].map(r => [0, 1, 2].map(col => (r === col ? s : 0) + (1 - s) * GREY[col]));
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) out[r * 3 + c] = w[r][0] * B[c] + w[r][1] * B[3 + c] + w[r][2] * B[6 + c]; }       // rows of this multiply the graded colour on the left
+  }
+  V.GRADE.grade.value.set(...out);
+}
 // A place for it, 3 to 8 m off: in another room, or with something between, wherever the house or the yard has such a place; else anywhere so far away. overhead: on the floor above
 function somewhere(overhead) {
   const E = HUNT.events, { nav } = areas[me.area], e = eyes(), rooms = me.area === 'outside' ? null : HUNT.rooms[overhead || me.z > 1.6 ? 'first' : 'ground'], here = where().room; let spare = null;
@@ -695,7 +713,8 @@ function somewhere(overhead) {
 const cast = (e, file, { x, y, z, beyond }, into) => { const E = HUNT.events, wall = beyond && !e.above; return sing(file, { gain: e.gain * (wall ? E.wall.gain : 1), cut: wall ? E.wall.cut : 0, ref: E.from, roll: E.roll, at: [x, y, z + (e.up ?? 0)] }, into); };
 function occur(name) {                                      // that one, now, whatever the dice and the bars say. Another that still sounds gives way
   const E = HUNT.events, e = E.list[name]; if (!e) throw new Error(`no such event: ${name}`); if (night.phase !== 'night') return { event: null, why: night.phase }; breakOff(.1); let o;
-  if (!e.files) { const seconds = mix(...e.seconds, rnd.hear()); radio(seconds); heard = { name, left: seconds + HUNT.radio.swell, voice: null }; o = { event: name, seconds, x: RADIO[0], y: RADIO[1], z: RADIO[2], away: Math.hypot(me.x - RADIO[0], me.y - RADIO[1]), played: V.radio.on }; }
+  if (e.visual) { const v = E.visual[e.visual], seconds = v.seconds; wash = { kind: e.visual, t: 0, seconds }; heard = { name, left: seconds, voice: null, visual: true }; o = { event: name, seconds, visual: e.visual, played: true }; }
+  else if (!e.files) { const seconds = mix(...e.seconds, rnd.hear()); radio(seconds); heard = { name, left: seconds + HUNT.radio.swell, voice: null }; o = { event: name, seconds, x: RADIO[0], y: RADIO[1], z: RADIO[2], away: Math.hypot(me.x - RADIO[0], me.y - RADIO[1]), played: V.radio.on }; }
   else {
     const p = e.above && !above() ? null : somewhere(e.above); if (!p) return { event: null, why: 'no floor above' }; const file = e.files[Math.floor(rnd.hear() * e.files.length)], voice = cast(e, file, p), seconds = voice?.seconds ?? 0; if (voice) heard = { name, left: seconds, voice }; o = { event: name, file, seconds, x: p.x, y: p.y, z: p.z + (e.up ?? 0), away: p.far, room: p.room, beyond: p.beyond, played: !!voice };
   }
@@ -768,7 +787,7 @@ export function begin({ seed, card: first = true } = {}) {
 // day again where one stands, and all of this gone at once: what is there, what lies hidden, the card, the faint radio. The look alone takes the museum's own 0.8 s, for full daylight in one picture would be a blow to the eyes
 function leave(phase) {
   if (!guest.asleep) return; if (night.phase === 'black' && !night.placed && files.outside.root) toHill(); if (ghost?.held || night.phase === 'black' || night.phase === 'back') V.busy = false;
-  ghost = sought = heard = null; black = 0; night.phase = phase; night.dawn = false; note({ [phase]: true }); setLamp(1); hushRadio(.25); for (const v of ringing) silence(v, .25); unwind(); away(); for (const t of tokens) { t.place = null; t.all.removeFromParent(); }
+  ghost = sought = heard = null; wash = null; black = 0; night.phase = phase; night.dawn = false; note({ [phase]: true }); setLamp(1); hushRadio(.25); for (const v of ringing) silence(v, .25); unwind(); away(); for (const t of tokens) { t.place = null; t.all.removeFromParent(); }
   Object.assign(guest, { asleep: false, step: null, draw: null, still: null, touch: null, end: null, goOn: null }); V.shutMenu(); V.panel_(false); guest.choices = null; way.remove(); tally.remove(); plaque.removeFromParent(); sign.removeFromParent(); if (card.open) card.close(); document.body.classList.remove('haunted');
   for (const t of [house, asked, told, ...Object.values(rt), ...prints]) t.dispose(); shape.w = 0;       // pictures as large as the screen, and by day nobody needs them; three.js makes them anew for the next night
   V.wear('day'); V.lay(); V.seek(); V.label(); if (!renderer.xr.isPresenting && !document.activeElement?.closest('dialog')) renderer.domElement.focus();
@@ -790,6 +809,18 @@ async function go(name) {                                   // any of these, or 
 function force(kind) {                                      // now, whatever the dice and the cooldown say, behind the visitor's back too; the whole search in one go. null: there is no place for it here
   if (!(kind === 'smear' || kind in TREAT)) throw new Error(`no such manifestation: ${kind}`); if (night.phase !== 'night') return null; ghost = null; sought = { kind, again: 0, list: null, anywhere: true }; seek(0, 1e3); sought = null; return active();
 }
+// playtesting (owner, 2026-12-29): 1 to 4 while the night is on call the four kinds at once - the smear, then the white, the grey and the black in the order they were designed.
+// Before the visitor's eyes if there is a place there; failing that, wherever there is one, as force() does
+const ONES = ['smear', 'frightened', 'watcher', 'dark'];
+function atOnce(kind) {
+  if (night.phase !== 'night') return null; ghost = null; sought = { kind, again: 0, list: null }; seek(0, 1e3);
+  if (ghost) { sought = null; return active(); }
+  sought = null; return force(kind);
+}
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || night.phase !== 'night') return;
+  const k = /^Digit([1-4])$/.exec(e.code); if (!k) return; e.preventDefault(); atOnce(ONES[+k[1] - 1]);
+});
 const active = () => { const g = ghost; if (!g) return null; const P = g.kind === 'smear' ? g.at : root(g, g.t), e = eyes(); return { kind: g.kind, t: g.t, go: g.go, flare: g.flare, left: g.left, held: g.held, room: g.room, tier: g.tier, first: g.far, x: P.x, y: P.y, z: P.z, yaw: P.yaw, away: Math.hypot(e.x - P.x, e.y - P.y), light: g.kind === 'smear' ? null : light(g, g.t) }; };
 const told_ = t => ({ name: t.place.name, room: t.place.room, area: t.place.area, at: t.place.at, from: t.place.from, taken: t.taken });
 V.hunt = {
@@ -802,8 +833,8 @@ V.hunt = {
   place(seed) { if (night.phase === 'off' || night.phase === 'won') return null; rnd.lay = dice(seed); return deal().map(p => p.name); }, draws(seed, n = 1) { const was = rnd.lay; rnd.lay = dice(seed); const all = Array.from({ length: n }, () => draws().map(p => POOL.indexOf(p))); rnd.lay = was; return all; },
   lay(i, name, room) { put(tokens[i], POOL.find(p => p.name === name && (!room || p.room === room))); shine(performance.now()); return told_(tokens[i]); },       // that one there, for the proofs and the pictures
   // the quiet sounds. event: that one, at once, whatever else is; events: lets their clock run on by so many seconds, with the dice told beforehand, and says what it threw; sounding: the one that is heard now
-  event: occur, events(seconds, ...dice) { rnd.foretold = dice; const all = []; for (let s = seconds; s > 1e-9; s -= .25) { const r = quietly(Math.min(.25, s)); if (r) all.push(r); } rnd.foretold = []; return all; }, get sounding() { return heard && { name: heard.name, left: heard.left }; },
-  cooldown(s = 0) { night.rest = s; }, clear() { ghost = sought = null; }, told(...values) { rnd.told = values; }, pass(seconds) { for (let s = seconds; s > 0; s -= 1) if (night.phase === 'night') time(Math.min(1, s)); },
+  event: occur, events(seconds, ...dice) { rnd.foretold = dice; const all = []; for (let s = seconds; s > 1e-9; s -= .25) { const r = quietly(Math.min(.25, s)); if (r) all.push(r); } rnd.foretold = []; return all; }, get sounding() { return heard && { name: heard.name, left: heard.left }; }, get wash() { return wash && { kind: wash.kind, t: wash.t, seconds: wash.seconds, leaving: !!wash.leaving }; },
+  cooldown(s = 0) { night.rest = s; }, clear() { ghost = sought = null; wash = null; }, told(...values) { rnd.told = values; }, pass(seconds) { for (let s = seconds; s > 0; s -= 1) if (night.phase === 'night') time(Math.min(1, s)); },
   // holds the living manifestation at a second of its life; the same second is the same picture. null lets it live on. come: when it is to begin to come, or the frightened one to flare
   still(t, come = null) { const g = ghost; if (!g) return null; if (t === null) { g.still = false; return active(); } const { x, y, z, body } = g.way[0]; Object.assign(g, { still: true, t: 0, go: null, flare: null, left: null, rushed: false, turn: 0, at: { x, y, z }, way: [{ x, y, z, body, hem: body, eye: eyes() }] }); if (come !== null) { live(g, Math.min(t, come)); if (t >= come) g[g.kind === 'frightened' ? 'flare' : 'go'] = come; } live(g, t); g.t = t; return active(); },
   // how much of what the figure covers in the last picture is not hidden by anything
