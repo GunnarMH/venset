@@ -22,6 +22,11 @@ button becomes a book and opens the library: a page of its own, with the picture
 the brief first and More details beyond. Keys 1 to 5 choose a volume there, and a
 small button above the round one opens the next.
 
+Six things in the house hold a side quest: the wall clock in the living room, the
+drawers on the landing, the photograph album in the living room, the chest in the
+hall, the tin in the red bedroom and the model boat in the hall. Stand before one
+and the round button becomes a small star; it opens the side quest found there.
+
 The three lines at the upper right (or the key M) open the menu: night, the look of
 an old photograph, the family tree of Trygve and Martha, and the sound on or off. The
 keys N, O, T and L do the same at any time (L for lyd; S also while the menu is open,
@@ -37,4 +42,6 @@ family-tree-poster.jpg to print. Both are made by build_tree.py in the folder ve
 from the ancestry ledger in venset-ancestors/research, and copied here by
 viewer/scripts/pack.sh: change them there, not here. The library is the page
 volumes.html with its pictures in covers/, made by build_library.py in
-venset-research/library from the five volumes, and copied here the same way.
+venset-research/library from the five volumes, and copied here the same way. The
+side quests are the page sidequests.html with their pictures in quest-covers/, made
+by build_sidequests.py in venset-research/sidequests and copied here the same way.

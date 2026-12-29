@@ -1,6 +1,11 @@
-/* the hunt's page on top of style.css: one word on the start page, and the bar beneath it without any, unless something went wrong */
-#progress span { display: none; }
-#progress.failed span { display: inline; }
-#progress.done { visibility: hidden; }
-#start #walk { background: #2b3a40; }
-#start #walk:hover:enabled { background: #38494f; }
+/* the haunted night over the museum's page (haunt.js, HUNT.md): the menu keeps Sound and gains one row, and the card that lies over the dark house as it begins */
+.haunted #night, .haunted #old, .haunted #family { display: none; }
+#choices #endnight kbd { white-space: nowrap; }
+#card { width: min(34rem, 88vw); max-height: 92vh; overflow: auto; padding: 1.9rem 2.1rem 1.6rem; border: 1px solid #f4efe633; border-radius: 4px; background: #0c1113e8; color: #d9d3c6; line-height: 1.6; }
+#card::backdrop { background: #0000004d; }
+#card p { margin: 0 0 1.1rem; }
+#card div { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; margin-top: 1.5rem; }
+#card button { background: #2b3a40; }
+#card button:hover { background: #38494f; }
+#card small { font-size: .85rem; opacity: .65; }
+@media (pointer: coarse) { #card small.mouse { display: none; } }

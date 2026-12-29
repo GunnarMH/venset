@@ -1,17 +1,19 @@
-// The hunt, pass 1 (HUNT.md; the rules agreed are in HAUNTINGS.md): the museum's house at night, and now and then something in it. Loaded by haunt.html alone.
-// It walks in app.js, the museum's own page, which gives it a step before each picture and lets it draw the picture while something is there (guest, near the end of app.js).
-// In this file: the rules (HUNT) - the night and what is set aside - the study's figure and smear - how they are laid into the house - the acting - where one may stand -
-// the dice and the clock - the attack and the return - the hooks for the tests.
+// The haunted night (HUNT.md; the rules agreed are in HAUNTINGS.md): the museum's own house after dark, now and then something in it, and three medallions to find.
+// app.js fetches this module as somebody comes up to the back door by the utility room, and calls begin() on Shift+H or the round button there. From then on it has what the museum keeps
+// empty by day (guest, near the end of app.js): a step before each picture, a way of drawing it, the menu's rows, a touch. The end - Shift+H anywhere, the menu's own row, the third
+// medallion - gives all of it back, and nothing of this file is left in the house.
+// In this file: the rules (HUNT) and the places where a medallion may lie (POOL) - the study's figure and smear - how they are laid into the house, for one eye or two - the acting -
+// where one may stand - the dice and the clock - the medallions - the attack and the return - the card, the menu, the beginning and the end - the hooks for the tests.
 // The house's metres are x east, y north, z up, as everywhere in the viewer; three.js has (x, z, -y). Names ending in 3 are in the latter.
 import * as THREE from './vendor/three.module.js';
 
 // ---------------------------------------------------------------- the rules: HAUNTINGS.md sections 1 to 3, all in one table
 
 const HUNT = {
-  // one chance in so many: on entering a major room, for every half minute in the house; on entering a zone of the yard, for every half minute out there
-  odds: { 'enter-room': 1 / 50, linger: 1 / 50, yard: 1 / 120, 'linger-yard': 1 / 120 },
+  // one chance in so many: on entering a major room, for every half minute in the house; on entering a zone of the yard, for every half minute out there; on picking up the first and the second medallion
+  odds: { 'enter-room': 1 / 50, linger: 1 / 50, yard: 1 / 120, 'linger-yard': 1 / 120, medallion: 1 / 2 },
   every: 30,                                                // seconds of lingering, walking or still
-  rest: { manifestation: 120, scare: 20 },                  // seconds without a roll: after any manifestation, and after a scare (the attack, the watcher's passing through, the frightened one's start)
+  rest: { manifestation: 120, scare: 20 },                  // seconds without a roll, a pickup's too: after any manifestation, and after a scare (the attack, the watcher's passing through, the frightened one's start)
   smear: .75,                                               // the share of smears; the rest are persons, and of the persons
   persons: { frightened: .8, watcher: .1, dark: .1 },
   // Where it may stand, tried from the top: from .. to metres from the visitor, clear metres off walls and furniture. The first line is the brief's; the house is too
@@ -31,11 +33,14 @@ const HUNT = {
   // in this room or the next. And no nearness counts through a wall: at least this share of it must be in sight before it flares, comes or closes
   ahead: 40, sight: .4,
   never: ['utility', 'bathroom'],                           // nothing ever stands in these
-  frightened: { flares: 9.6, near: 2.5 },                   // it gathers (the study's 2.2 s) and stays faintly until here, then flares and is gone 2.4 s later, at 12 s; at once if one comes nearer than this
+  frightened: { flares: 9.6, near: 2 },                     // it gathers (the study's 2.2 s) and stays faintly until here, then flares and is gone 1.2 s later, at 10.8 s; at once if one comes nearer than this
   watcher: { there: 2.4, closing: 1, within: 2, near: 2, stays: 30 },       // it can be advanced on once it has gathered: 1 m nearer within 2 s, or nearer than 2 m; then it comes, passes through, and dissolves. Otherwise it is gone at 30 s
   dark: { there: 2.9, pace: .25, near: 3, soonest: 4.7, stays: 30 },       // from 2.9 s it comes nearer, m/s; within 3 m it closes, though not before the study's 4.7 s; if it never gets there it is gone at 30 s
   attack: { black: 3, back: 2 },                            // seconds the black holds (the melody's place, pass 3), and that the view takes to come back
   hill: { x: 8.3, y: 43.2, z: -7.154, to: [0, -1, 2.6] },    // the road shoulder at the foot of the drive (x and y the brief's, the ground read off the walking map), and what one looks up at: the house
+  // three lie in the house and the yard, no two in one room or zone nor within so many metres of each other. One is taken by walking so near it, or by a click or the trigger within reach
+  medallions: { many: 3, apart: 2, take: .9, reach: 1.5, glint: { full: 1.6, gone: 5 } },       // glint: metres from the eyes within which it has all its strength, and at which there is none
+  radio: { loud: .1, swell: 1.5 },                          // the set in the living room, playing by itself: of its full loudness, and the seconds it takes to come and to go
   major: ['living', 'kitchen', 'entry', 'hall', 'landing', 'storage', 'rose', 'red'],
   // read off the walking map: x0, x1, y0, y1. The strips between them are doorways and borders: there one is still where one was
   rooms: {
@@ -45,19 +50,28 @@ const HUNT = {
   yard: { road: [[-44, 28, 30.5, 46]], drive: [[-44, 28, 9.5, 29.5]], yard: [[-44, 28, .45, 8.5], [-44, -9.4, -7, .45]], back: [[-44, 28, -29, -8], [5.8, 28, -8, -.5], [-9, 5.8, -8, -4.4]] },       // and the veranda, which is a floor of its own
 };
 
-// ---------------------------------------------------------------- the night, and what is set aside
+// Where a medallion may lie: 24 places in the house, 14 about the yard. at: its middle, metres; from: a floor under the feet from which it is in plain sight and in reach; turn: degrees, which
+// way its ribbon points as it lies; hangs: it hangs by the ribbon instead, and its face looks that way. Surveyed on the meshes and the walking map; test/hunt.mjs proves every one (HUNT.md section 4)
+const POOL = [
+  ['the coffee table', 'living', [-6.14, -2.52, .638], [-5.89, -2.51, .14], 60], ['the sill behind the television', 'living', [-3.11, -.20, .649], [-3.16, -.96, -.06], 0], ['the pine bench by the stove', 'living', [-1.31, -3.73, .570], [-1.30, -3.47, -.06], 150],
+  ['the east window sill', 'kitchen', [4.52, -2.00, .668], [4.19, -2.09, .01], 75], ['the stool', 'kitchen', [2.16, -2.24, .529], [2.42, -2.18, .01], 0], ['the table', 'kitchen', [3.36, -.66, .735], [3.47, -1.13, .01], 0],
+  ['the painted chest', 'entry', [.76, 1.60, .621], [.26, 1.48, .01], 30], ['the window sill', 'entry', [.14, 1.86, .806], [.08, 1.56, .01], 0],
+  ['the telephone shelf', 'hall', [.56, -.29, 1.291], [.11, -.29, .01], 0], ['the corner of the rug', 'hall', [-.95, -1.30, .009], [-.94, -1.17, .01], 0],
+  ['the dresser', 'landing', [.41, -3.77, 2.923], [.54, -3.50, 2.27], 0], ['the floor by the dresser', 'landing', [.75, -4.00, 2.271], [.75, -3.92, 2.27], 0],
+  ['a tread', 'stairs', [1.02, -2.02, .624], [1.01, -2.00, .62], 0],
+  ['the sewing box', 'storage', [-2.26, -3.37, 2.644], [-2.25, -3.12, 2.25], 0], ['the low chest', 'storage', [-4.20, -.84, 2.618], [-3.93, -.86, 2.25], 45], ['the window sill', 'storage', [-2.84, -.26, 2.949], [-3.39, -.50, 2.25], 0],
+  ['the chest of drawers', 'rose', [.03, -.43, 2.771], [.12, -.71, 2.25], 0], ['the window sill', 'rose', [-.27, -.09, 2.938], [.05, -.74, 2.25], 0], ['the ledge', 'rose', [.53, -1.99, 3.042], [.29, -1.88, 2.25], 0],
+  ['the stool', 'red', [4.08, -2.99, 2.670], [3.80, -2.94, 2.19], 0], ['the chest', 'red', [4.18, -.90, 2.787], [3.89, -.83, 2.21], 0], ['the shelf', 'red', [2.11, -2.55, 3.065], [2.09, -2.85, 2.19], 0],
+  ['the table', 'utility', [2.32, -5.98, .914], [2.15, -5.60, .06], 0], ['the rim of the bath', 'bathroom', [4.09, -5.87, .625], [3.80, -5.63, .09], 75],
+  ['the front steps', 'yard', [-3.23, 1.10, -.202], [-3.25, 1.15, -.20], 0], ['the storehouse doorway', 'yard', [-15.60, -2.87, -.459], [-15.65, -2.85, -.69], 0], ['the storehouse bench', 'yard', [-13.07, -2.05, -.257], [-13.05, -1.65, -.74], 0],
+  ['the storehouse window', 'yard', [-14.40, -2.50, .261], [-14.45, -2.25, -.70], 0], ['a rail of the barn', 'yard', [-21.62, .25, .762], [-21.25, .55, -.78], 75], ['the barn\'s upper doorway', 'yard', [-22.99, -2.96, -.527], [-22.95, -3.65, -.49], 0],
+  ['the north corner', 'veranda', [-8.16, .28, 2.559], [-8.15, .25, 2.56], 0], ['the south corner', 'veranda', [-8.20, -4.18, 2.559], [-8.15, -4.15, 2.56], 0],
+  ['the lid of the bin', 'back', [-7.50, -4.90, .216], [-7.95, -4.85, -.43], 0], ['the foot of the birch', 'back', [24.02, -3.66, -.838], [23.70, -3.55, -.83], 0],
+  ['the lower stone', 'drive', [10.56, 22.10, -5.258], [10.55, 22.15, -5.41], 120], ['the upper stone', 'drive', [1.72, 18.28, -4.317], [1.75, 18.25, -4.46], 90],
+  ['the power pole', 'road', [17.907, 33.546, -5.73], [17.65, 33.55, -7.085], 140, true], ['the guard rail', 'road', [13.85, 43.798, -6.49], [13.85, 43.55, -7.159], -90, true],
+].map(([name, room, at, from, turn, hangs = false]) => ({ name, room, area: room in HUNT.yard || room === 'veranda' ? 'outside' : 'house', at, from, turn, hangs }));
 
-// the museum's keys: photographs and radio, night and old time, the family tree, the menu and its sound, and the way back to the front door in one step. Taken on their way
-// down, before the house hears of them; Esc still frees the mouse, for that is the browser's
-const ASIDE = new Set(['Space', 'KeyN', 'KeyO', 'KeyT', 'KeyM', 'KeyL', 'Escape', 'Home', 'KeyH']);
-addEventListener('keydown', e => { if (ASIDE.has(e.code) || /^Digit[1-9]$/.test(e.code)) e.stopImmediatePropagation(); }, true);       // and 1-9, the stations and volumes of the museum
-
-const opened = import('./app.js'); let failed = false; opened.catch(() => { failed = true; });       // app.js tells the visitor itself what went wrong
-while (!window.venset && !failed) await new Promise(requestAnimationFrame);
-if (failed) throw new Error('the house did not open');
-const V = window.venset, { me, renderer, scene, camera, areas, files, mood, photo } = V;
-V.wear('night'); mood.t = .9999;                            // no dusk: the first picture there is, the sky behind the start page, is night already
-const ask = new URLSearchParams(location.search), begin = document.getElementById('walk');
+const V = window.venset, { me, renderer, scene, camera, rig = camera.parent, areas, files, mood, guest } = V;
 
 // ---------------------------------------------------------------- small helpers
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -65,9 +79,11 @@ const ease = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (
 const sway = (t, s) => Math.sin(t * 1.31 + s * 7.7) * .5 + Math.sin(t * 2.17 + s * 3.1) * .3 + Math.sin(t * 3.73 + s * 11.3) * .2;
 const turned = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };       // mulberry32
-const seed = ask.has('seed') ? +ask.get('seed') | 0 : crypto.getRandomValues(new Int32Array(1))[0];
-const rnd = { die: dice(seed), place: dice(seed ^ 0x9E3779B9), told: [] };       // two streams, so that looking for a place never changes the next roll; told: values the tests want to see first
+// three streams, so that neither looking for a place nor laying out the medallions ever changes the next roll; told: values the tests want to see first
+const rnd = { seed: 0, die: null, place: null, lay: null, told: [] };
+function reseed(seed = crypto.getRandomValues(new Int32Array(1))[0]) { Object.assign(rnd, { seed, die: dice(seed), place: dice(seed ^ 0x9E3779B9), lay: dice(seed ^ 0x51ED270B), told: [] }); }
 const die = () => rnd.told.length ? rnd.told.shift() : rnd.die();
+const headUp = () => renderer.xr.isPresenting ? rig.position.y + camera.position.y : me.foot + me.eye;       // how high the eyes are, in the house
 
 // ---------------------------------------------------------------- the study's figure and smear, word for word from hauntings/ghost.js
 // A copy, for the study is a page of its own outside the ship folder. test/hunt.mjs compares the two texts: what is redrawn there must be brought here, and the other way about.
@@ -187,6 +203,7 @@ const blurMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite: fa
   fragmentShader: `varying vec2 uv_; uniform sampler2D map; uniform vec2 step_; uniform float sigma;
     void main() { vec4 c = texture2D(map, uv_); float t = 1., g = max(sigma, .01), m = max(1., g * 2.6 / 26.); for (int i = 1; i <= 26; i++) { float x = float(i) * m; float k = exp(-.5 * x * x / (g * g)); if (k < .002) break; c += k * (texture2D(map, uv_ + step_ * x) + texture2D(map, uv_ - step_ * x)); t += 2. * k; } gl_FragColor = c / t; }` });
 
+
 // ---------------------------------------------------------------- into the house
 // What the study's dark stage did not have: things that stand before the figure, and a room with a light of its own. The picture of the house is taken as always, but into
 // a texture, with its depth; the figure is laid down behind whatever is nearer, blurred, and developed over the house by the study's three ways, in linear light.
@@ -197,6 +214,7 @@ const HOUSE = {
   frightened: { rest: 1.6, peak: .34 },                     // times TREAT's: more at rest, to be seen at all on a paler wall; a third at its clearest, for these rooms are small and one stands near
   smear: { light: 1 },                                      // the study's own
   watcher: { own: 5.8, least: .010, most: .085 },           // it has only the room's light: so many times what the wall behind it gives, linear, within bounds
+  headset: .6,                                              // the flare in a headset, times the page's: there it fills the sight, and nothing beside it is bright [I: tried in no headset]
   glow: 2.4, sink: .55,                                     // what the frightened one's light does to floor and wall; how much of the dark one's sinking lamp reaches what is near, besides the lamp itself
   thin: [.45, 1.1],                                         // metres: light thins as one walks into it, and is not there at all at the first
 };
@@ -230,19 +248,21 @@ function pictured(w, h, samples) {
   t.isXRRenderTarget = true; return t;
 }
 const rt = { fig: target(), fine1: target(), fine2: target(), wide1: target(), wide2: target() }, house = pictured(4, 4, renderer.getContext().getParameter(renderer.getContext().SAMPLES));
+// Headset or page, all but the last stroke is drawn as on the page: three.js would else put its own two eyes in place of the camera it is given. work gets the picture that is being made, null for the page's own
+const flatly = work => { const to = renderer.getRenderTarget(), xr = renderer.xr.enabled; renderer.xr.enabled = false; try { return work(to); } finally { renderer.xr.enabled = xr; renderer.setRenderTarget(to); } };
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sheetScene = new THREE.Scene(); sheet.frustumCulled = false; sheetScene.add(sheet);
 const through = (material, to) => { sheet.material = material; renderer.setRenderTarget(to); renderer.render(sheetScene, flat); };
 
 const PIC = { house: { value: house.texture }, depth: DEPTH, range: RANGE, fine: { value: rt.fine2.texture }, wide: { value: rt.wide2.texture }, size: { value: new THREE.Vector2() }, frame: { value: 0 }, grain: { value: N.grain }, most: { value: HOUSE.most }, black: { value: 0 }, fill: { value: 0 },
   add: { value: 0 }, cover: { value: 0 }, take: { value: 0 }, tint: { value: new THREE.Vector3() }, hot: { value: new THREE.Vector3() }, bloom: { value: 0 }, face: { value: 0 }, coarse: { value: 0 }, rim: { value: 0 },
-  back: { value: new THREE.Matrix4() }, half_: { value: new THREE.Vector2() }, ghost: { value: new THREE.Vector3() }, glow: { value: new THREE.Vector3() }, gloom: { value: 0 }, dim: { value: 1 }, spine: { value: Array.from({ length: 5 }, () => new THREE.Vector2()) }, own: { value: new THREE.Vector3() } };
+  back: { value: new THREE.Matrix4() }, half_: { value: new THREE.Vector2() }, skew: { value: new THREE.Vector2() }, ghost: { value: new THREE.Vector3() }, glow: { value: new THREE.Vector3() }, gloom: { value: 0 }, dim: { value: 1 }, spine: { value: Array.from({ length: 5 }, () => new THREE.Vector2()) }, own: { value: new THREE.Vector3() } };
 const pictureMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: PIC,
   // the watcher is lit by what light the room has: the mean of the wall behind it, read once for the whole picture
   vertexShader: `varying vec2 uv_; varying float lit; uniform sampler2D house; uniform vec2 spine[5]; uniform vec3 own;
     void main() { uv_ = uv; gl_Position = vec4(position.xy, 0., 1.); float s = 0.;
       for (int i = 0; i < 5; i++) for (int k = -4; k < 5; k++) { vec3 c = textureLod(house, clamp(spine[i] + vec2(float(k) * .012, float(k * k - 7) * .0016), 0., 1.), 0.).rgb; s += dot(pow(c, vec3(2.2)), vec3(.3, .59, .11)); }
       lit = clamp(s / 45. * own.x, own.y, own.z); }`,
-  fragmentShader: `varying vec2 uv_; varying float lit; uniform sampler2D house, fine, wide; uniform vec2 size, half_; uniform float most, frame, grain, black, fill, add, cover, take, bloom, face, coarse, rim, gloom, dim; uniform vec3 tint, hot, ghost, glow; uniform mat4 back;
+  fragmentShader: `varying vec2 uv_; varying float lit; uniform sampler2D house, fine, wide; uniform vec2 size, half_, skew; uniform float most, frame, grain, black, fill, add, cover, take, bloom, face, coarse, rim, gloom, dim; uniform vec3 tint, hot, ghost, glow; uniform mat4 back;
     ${DEEP} ${NOISE}
     float h12(vec2 p, float s) { vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973) + s * .06711056); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
     float bell(vec2 c, float s) { return (h12(c, s) + h12(c + 71.7, s + 3.) + h12(c + 13.1, s + 7.) + h12(c + 151.3, s + 11.) - 2.) * 1.732; }
@@ -253,7 +273,7 @@ const pictureMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite:
       vec2 px = uv_ * size / (size.y / 720.); float s = mod(frame, 4096.), g = film(px / 1.15, s) * .9 + film(px / 2.6 + 40., s + 17.) * .28, slow = film(px / 5. + 9., s + 29.);
       vec3 c = linear_(texture2D(house, uv_).rgb); vec4 m = texture2D(fine, uv_), w = texture2D(wide, uv_);
       // what it gives floor and wall about it, or takes: found from where each point of the picture lies in the house
-      float z = away(texture2D(depth, uv_).r); vec3 p = (back * vec4((uv_ * 2. - 1.) * half_ * z, -z, 1.)).xyz, G = vec3(ghost.x, clamp(p.y, ghost.y + .25, ghost.y + 1.5), ghost.z) - p;
+      float z = away(texture2D(depth, uv_).r); vec3 p = (back * vec4((uv_ * 2. - 1. + skew) * half_ * z, -z, 1.)).xyz, G = vec3(ghost.x, clamp(p.y, ghost.y + .25, ghost.y + 1.5), ghost.z) - p;
       c *= 1. + glow * .34 / (dot(G, G) + .22);
       vec2 foot = p.xz - ghost.xz; c *= 1. - gloom * .80 * exp(-dot(foot, foot) / mix(.40, 1.7, smoothstep(.05, .35, p.y - ghost.y))); c *= mix(dim, 1., smoothstep(9., 40., z));
       float C = 1. - (1. - fill) * exp(-3. * m.g), L = m.r + face * m.b + bloom * (w.r + face * w.b); L = max(0., L * (1. + coarse * (g + .6 * slow)));       // a faint exposure is made of few grains
@@ -272,18 +292,19 @@ const pictureMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite:
     }` });
 
 const shape = { w: 0, h: 0 }, buffer = new THREE.Vector2(), ink = new THREE.Color();
-function sizeTo() {
-  renderer.getDrawingBufferSize(buffer); const { x: w, y: h } = buffer; if (w === shape.w && h === shape.h) return; Object.assign(shape, { w, h }); house.setSize(w, h); PIC.size.value.copy(buffer);
+function sizeTo(w, h) {
+  if (w === shape.w && h === shape.h) return; Object.assign(shape, { w, h }); house.setSize(w, h); PIC.size.value.set(w, h);
   const k = Math.min(1, 720 / h); for (const [name, t] of Object.entries(rt)) { const d = /wide/.test(name) ? 4 : 1; t.setSize(Math.ceil(w * k / d), Math.ceil(h * k / d)); }       // soft pictures need no more than the study's 720 lines, whatever the screen
   PIXELS.value.set(rt.fig.width, rt.fig.height);
 }
 
 // ---------------------------------------------------------------- the acting: the study's, with the visitor walking and the figure in a real room
 
-const TICK = 1 / 120, START = -1.05, SHOCK = 1.3, LUNGE = { wait: .70, rush: .50 }, RUSH = 1.35;       // the study's times. SHOCK: from the first of the flare to the start backwards (there 2.70 and 4.0)
-const GONE = { smear: 3.2, frightened: 2.4, watcher: 1.6, dark: 2.5, passed: 1.2 };       // how long each takes to be gone: the smear from its birth, the frightened one from the first of its flare (there 2.70 and 5.10), the two others when left alone; passed: the watcher behind one's back
+const QUICK = .5;                                           // the flare takes half the study's time (owner, 2026-12-29: "the flash could be 50% faster"); the gathering and the lingering before it are the study's
+const TICK = 1 / 120, START = -1.05, SHOCK = 1.3 * QUICK, LUNGE = { wait: .70, rush: .50 }, RUSH = 1.35;       // the study's times. SHOCK: from the first of the flare to the start backwards (there 2.70 and 4.0)
+const GONE = { smear: 3.2, frightened: 2.4 * QUICK, watcher: 1.6, dark: 2.5, passed: 1.2 };       // how long each takes to be gone: the smear from its birth, the frightened one from the first of its flare (there 2.70 and 5.10, and here half of it), the two others when left alone; passed: the watcher behind one's back
 let ghost = null;                                           // the living manifestation: kind, t its age, go when it began to come, flare when it began to flare, left when it was left alone (null until then), way what it and the visitor did in every tick of the study's clock
-const eyes = () => ({ x: me.x, y: me.y, z: me.foot + me.eye, floor: me.z });
+const eyes = () => ({ x: me.x, y: me.y, z: headUp(), floor: me.z });
 const met = g => g.kind === 'watcher' && g.go !== null ? g.go + LUNGE.wait + LUNGE.rush : Infinity;       // when the watcher is where the visitor is
 
 function arise(kind, place, room, tier) {
@@ -317,7 +338,7 @@ const past = (g, t) => g.way[clamp(Math.round(t / TICK), 0, g.way.length - 1)];
 // Nothing here is sudden (owner, 2026-12-28: "No jump scares!"): the glow swells, the lunge is seen coming, the engulfing is a slow fade, and the camera never shakes.
 function root(g, t) {                                       // the study's root(), with +z the way towards the visitor and the place a real one
   const m = met(g), q = past(g, Math.min(t, m)), a = Math.atan2(q.eye.x - q.x, q.y - q.eye.y), far = Math.hypot(q.eye.x - q.x, q.eye.y - q.y), P = { x: .008 * sway(t * .7, 1), y: 0, z: 0, yaw: q.body, hem: q.hem, pitch: 0 };
-  if (g.kind === 'frightened') { const s = g.flare === null ? 0 : Math.max(0, t - g.flare - SHOCK), back = 1 - Math.exp(-s * 5), shake = s > 0 ? Math.exp(-s * 4.4) : 0; P.z = -.30 * back; P.pitch = -.05 * back; P.x += shake * .034 * Math.sin(s * 74); const y = shake * .09 * Math.sin(s * 59 + 1); P.yaw += y; P.hem += y * .3; }
+  if (g.kind === 'frightened') { const s = g.flare === null ? 0 : Math.max(0, t - g.flare - SHOCK), back = 1 - Math.exp(-s / QUICK * 5), shake = s > 0 ? Math.exp(-s / QUICK * 4.4) : 0; P.z = -.30 * back; P.pitch = -.05 * back; P.x += shake * .034 * Math.sin(s * 74); const y = shake * .09 * Math.sin(s * 59 + 1); P.yaw += y; P.hem += y * .3; }
   else if (g.go !== null && g.kind === 'watcher') {        // the study's lunge, but it does not stop before the eyes: it goes on through them, and a step and a half beyond. It follows the visitor until it is there, and no longer
     const k = clamp((t - g.go - LUNGE.wait) / LUNGE.rush), r = k * k * k; P.pitch = -.03 * ease(t, g.go + .05, g.go + LUNGE.wait) + .20 * ease(k, 0, .7) * (1 - ease(t, m, m + .5)); P.z = far * r + (t > m ? 1.2 * (1 - Math.exp(-(t - m) * 5)) : 0); P.y = PASS.rise * ease(k, .5, 1); P.x *= 1 - r;
   } else if (g.go !== null) { const k = clamp((t - g.go) / RUSH), r = k * k * (.45 + .55 * k); P.pitch = .12 * ease(k, 0, .7); P.z = Math.max(0, far - .20) * r; P.y = .42 * ease(k, .45, 1); P.x *= 1 - r; }      // it rises as it closes, so that it stands over the eye
@@ -328,8 +349,8 @@ function root(g, t) {                                       // the study's root(
 function light(g, t) {
   const S = { force: 0, focus: 1, whole: 1, black: 0, lamp: 1, spread: 1, fill: 0, rim: 1, uncut: 0 }, T = TREAT[g.kind], off = g.left === null ? 1 : 1 - ease(t, g.left, g.left + GONE[g.kind]);
   if (g.kind === 'frightened') {
-    const s = g.flare === null ? -1 : t - g.flare, rise = ease(t, .15, 2.2), glow = ease(s, 0, .5), gone = Math.max(0, s - SHOCK), out = Math.exp(-gone * 4.2) * (1 - ease(gone, .6, 1.1));
-    S.force = mix(T.rest * HOUSE.frightened.rest * rise, T.peak * HOUSE.frightened.peak * (1 - .12 * ease(s, .6, SHOCK)), glow) * out; S.whole = mix(mix(.40, 1, rise), 1, glow) * mix(1, .50, ease(gone, .05, .8)); S.focus = mix(mix(.10, .45, rise), 1, glow) * mix(1, .05, ease(gone, 0, .55));
+    const s = g.flare === null ? -1 : (t - g.flare) / QUICK, rise = ease(t, .15, 2.2), glow = ease(s, 0, .5), shock = SHOCK / QUICK, gone = Math.max(0, s - shock), out = Math.exp(-gone * 4.2) * (1 - ease(gone, .6, 1.1));
+    S.force = mix(T.rest * HOUSE.frightened.rest * rise, T.peak * HOUSE.frightened.peak * (renderer.xr.isPresenting ? HOUSE.headset : 1) * (1 - .12 * ease(s, .6, shock)), glow) * out; S.whole = mix(mix(.40, 1, rise), 1, glow) * mix(1, .50, ease(gone, .05, .8)); S.focus = mix(mix(.10, .45, rise), 1, glow) * mix(1, .05, ease(gone, 0, .55));
   } else if (g.kind === 'watcher') {
     const rise = ease(t, .15, 2.4); S.force = T.rest * rise * off; S.whole = mix(.40, 1, rise) * mix(.45, 1, off); S.focus = mix(.25, 1, rise) * mix(.3, 1, off);
     // never black (owner, 2026-12-29: it only scares off): its cloth goes over the eyes like a veil, and thins to nothing
@@ -343,7 +364,7 @@ function light(g, t) {
 // is it over? The dark one's coming ends otherwise: in the black
 const done = g => g.kind === 'smear' ? g.t >= GONE.smear : g.left !== null ? g.t >= g.left + GONE[g.kind] : g.kind === 'frightened' ? g.flare !== null && g.t >= g.flare + GONE.frightened : g.t >= met(g) + GONE.passed;
 
-// ---------------------------------------------------------------- one picture
+// ---------------------------------------------------------------- one picture, or in a headset two
 
 function blur(from, a, b, metres, perMetre) {
   const s = Math.min(metres * perMetre * a.height, a.height * .16), u = blurMaterial.uniforms; u.sigma.value = s;
@@ -360,31 +381,46 @@ function expose(g, t) {                                     // lay the figure do
 const setLamp = share => { V.LAMP.lamp.value.y = mood.now[10] * share; };
 const at3 = new THREE.Vector3();
 let black = 0;                                              // over everything, 1 while the visitor is carried to the foot of the hill
+// The eye a picture is taken with: on the page the camera itself, in a headset a plain camera that stands where three.js has put that eye, with that eye's own picture frame
+const looking = [0, 1].map(() => Object.assign(new THREE.PerspectiveCamera(), { matrixAutoUpdate: false, matrixWorldAutoUpdate: false }));
+function standIn(v, eye) { for (const m of ['matrixWorld', 'matrixWorldInverse', 'projectionMatrix', 'projectionMatrixInverse']) v[m].copy(eye[m]); return v; }
+// both eyes go to the headset in one stroke, each from its own print: a Quest throws away what it has not yet put together after every stroke, and the first eye would go with it
+const prints = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false })), pair = new THREE.Scene();
+for (const t of prints) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { map: { value: t.texture }, part: { value: new THREE.Vector4() } }, vertexShader: 'varying vec2 uv_; uniform vec4 part; void main() { uv_ = uv; gl_Position = vec4((part.xy + uv * part.zw) * 2. - 1., 0., 1.); }', fragmentShader: 'varying vec2 uv_; uniform sampler2D map; void main() { gl_FragColor = vec4(texture2D(map, uv_).rgb, 1.); }' })); m.frustumCulled = false; pair.add(m); }
 
 // takes the place of the plain picture while something is there; false: nothing is, let the house draw itself
 function draw() {
-  const g = ghost; if (!g && !black) return false; renderer.getClearColor(ink); const clear = renderer.getClearAlpha();
-  if (black >= 1) { renderer.setRenderTarget(null); renderer.setClearColor(0, 1); renderer.clear(); renderer.setClearColor(ink, clear); return true; }
-  sizeTo(); const u = PIC, S = !g ? { black: 0, lamp: 1, fill: 0 } : g.kind === 'smear' ? { black: 0, lamp: 1, fill: 0, uncut: 0 } : light(g, g.t);
-  setLamp(S.lamp); renderer.setRenderTarget(house); renderer.render(scene, camera); setLamp(1);
-  EYE.value.setFromMatrixPosition(camera.matrixWorld); AXIS.value.set(0, 0, -1).transformDirection(camera.matrixWorld); DEPTH.value = house.depthTexture; RANGE.value.set(camera.near, camera.far); u.back.value.copy(camera.matrixWorld); const tall = Math.tan(camera.fov * Math.PI / 360); u.half_.value.set(tall * camera.aspect, tall);
-  for (const k of ['add', 'cover', 'take', 'gloom', 'rim', 'bloom', 'face']) u[k].value = 0; u.glow.value.set(0, 0, 0); u.fill.value = S.fill; u.black.value = Math.max(black, S.black); u.dim.value = 1 - (1 - S.lamp) * HOUSE.sink; u.own.value.set(HOUSE.watcher.own, HOUSE.watcher.least, HOUSE.watcher.most);
-  if (g) {
-    renderer.setClearColor(0, 0); u.frame.value = Math.floor(g.t * 24 + 1e-4) + g.born * 97; const smeared = g.kind === 'smear', P = smeared ? null : root(g, g.t), here = smeared ? g.at : P, d = Math.max(.3, Math.hypot(EYE.value.x - here.x, EYE.value.z + here.y)), per = 1 / (2 * d * tall), thin = smeared || g.kind === 'frightened' ? clamp((d - HOUSE.thin[0]) / (HOUSE.thin[1] - HOUSE.thin[0])) : 1;
-    u.ghost.value.set(here.x, here.z, -here.y); if (g.go === null || d > 1) for (let i = 0; i < 5; i++) { at3.set(here.x, here.z + .25 + .32 * i, -here.y).project(camera); u.spine.value[i].set(at3.x * .5 + .5, at3.y * .5 + .5); }       // when it is upon one, it keeps the light it had
-    if (smeared) {
-      const M = N.smear, k = clamp(g.t / M.seconds), size = mix(M.small, M.large, 1 - Math.pow(1 - k, 1.4)), f = M.light * HOUSE.smear.light * ease(g.t, 0, .55) * (1 - ease(k, .45, 1)) * (M.small / size) ** 2 * thin, a = g.way[0].body, x = .06 * Math.sin(g.born * 2) + .06 * g.t;
-      SMEAR.age.value = .3 + g.t * 1.1; SMEAR.size.value = size * .63; SMEAR.seed.value = SEEDS[g.born % SEEDS.length]; SMEAR.centre.value.set(here.x + Math.cos(a) * x, here.z + 1.14 + .06 * g.t, -(here.y + Math.sin(a) * x)); SMEAR.light.value = f > 0 ? 3.2 : 0; UNCUT.value = 0;
-      renderer.setRenderTarget(rt.fig); renderer.render(smear, camera); blur(rt.fig, rt.fine1, rt.fine2, mix(.007, .020, k), per); blur(rt.fine2, rt.wide1, rt.wide2, .085, per);
-      u.glow.value.set(.86, .95, 1).multiplyScalar(f * .5 * HOUSE.glow); u.tint.value.set(.84, .94, 1); u.hot.value.set(1, 1, .97); u.add.value = f; u.bloom.value = .85; u.coarse.value = .08;
-    } else {
-      const T = TREAT[g.kind], f = S.force * thin, hot = clamp(f / T.peak), loose = 1 - S.focus; expose(g, g.t); FIG.whole.value = S.whole; UNCUT.value = S.uncut; renderer.setRenderTarget(rt.fig); renderer.render(figure, camera);
-      blur(rt.fig, rt.fine1, rt.fine2, (T.fine + .030 * loose * loose) * (T.way === 'take' ? Math.sqrt(S.spread) : S.spread), per); blur(rt.fine2, rt.wide1, rt.wide2, T.wide * S.spread, per);
-      if (T.way === 'add') u.glow.value.set(...T.tint.map((v, i) => f * T.glow * HOUSE.glow * mix(v, T.hot[i], hot))); u.gloom.value = T.gloom * f * (1 - S.uncut); u[T.way].value = f; u.tint.value.set(...T.tint); u.hot.value.set(...T.hot);
-      u.bloom.value = T.bloom; u.face.value = T.face * mix(.35, 1, S.focus); u.coarse.value = T.grain; u.rim.value = T.rim * f * S.focus * S.rim;
-    }
+  const g = ghost, xr = renderer.xr.isPresenting; if (!g && !black) return false; renderer.getClearColor(ink); const clear = renderer.getClearAlpha();
+  if (black >= 1) { renderer.setClearColor(0, 1); renderer.clear(); renderer.setClearColor(ink, clear); return true; }
+  if (xr) { scene.updateMatrixWorld(); renderer.xr.updateCamera(camera); } else renderer.getDrawingBufferSize(buffer);
+  if (g && g.kind !== 'smear') expose(g, g.t);
+  flatly(to => {
+    if (!xr) { sizeTo(buffer.x, buffer.y); picture(g, camera); through(pictureMaterial, to); return; }
+    const eyes_ = renderer.xr.getCamera().cameras; pair.children.forEach((m, i) => { m.visible = i < eyes_.length; });
+    eyes_.forEach((eye, i) => { const { x, y, z: w, w: h } = eye.viewport; sizeTo(w, h); prints[i].setSize(w, h); picture(g, standIn(looking[i], eye)); through(pictureMaterial, prints[i]); pair.children[i].material.uniforms.part.value.set(x / to.width, y / to.height, w / to.width, h / to.height); });
+    renderer.setRenderTarget(to); renderer.render(pair, flat);
+  });
+  renderer.setClearColor(ink, clear); return true;
+}
+// the house as this eye sees it, and what is in it, ready to be laid together by pictureMaterial
+function picture(g, view) {
+  const u = PIC, S = !g ? { black: 0, lamp: 1, fill: 0 } : g.kind === 'smear' ? { black: 0, lamp: 1, fill: 0, uncut: 0 } : light(g, g.t); renderer.setClearColor(ink, 1);
+  setLamp(S.lamp); renderer.setRenderTarget(house); renderer.render(scene, view); setLamp(1); const P4 = view.projectionMatrix.elements, tall = 1 / P4[5];       // tall: half the height of the picture at one metre
+  EYE.value.setFromMatrixPosition(view.matrixWorld); AXIS.value.set(0, 0, -1).transformDirection(view.matrixWorld); DEPTH.value = house.depthTexture; RANGE.value.set(P4[14] / (P4[10] - 1), P4[14] / (P4[10] + 1)); u.back.value.copy(view.matrixWorld); u.half_.value.set(1 / P4[0], tall); u.skew.value.set(P4[8], P4[9]);
+  for (const k of ['add', 'cover', 'take', 'gloom', 'rim', 'bloom', 'face']) u[k].value = 0; u.glow.value.set(0, 0, 0); u.fill.value = S.fill; u.black.value = Math.max(black, S.black); u.dim.value = 1 - (1 - S.lamp) * HOUSE.sink; u.own.value.set(HOUSE.watcher.own, HOUSE.watcher.least, HOUSE.watcher.most); if (!g) return;
+  renderer.setClearColor(0, 0); u.frame.value = Math.floor(g.t * 24 + 1e-4) + g.born * 97; const smeared = g.kind === 'smear', P = smeared ? null : root(g, g.t), here = smeared ? g.at : P, d = Math.max(.3, Math.hypot(EYE.value.x - here.x, EYE.value.z + here.y)), per = 1 / (2 * d * tall), thin = smeared || g.kind === 'frightened' ? clamp((d - HOUSE.thin[0]) / (HOUSE.thin[1] - HOUSE.thin[0])) : 1;
+  u.ghost.value.set(here.x, here.z, -here.y); if (g.go === null || d > 1) for (let i = 0; i < 5; i++) { at3.set(here.x, here.z + .25 + .32 * i, -here.y).project(view); u.spine.value[i].set(at3.x * .5 + .5, at3.y * .5 + .5); }       // when it is upon one, it keeps the light it had
+  if (smeared) {
+    const M = N.smear, k = clamp(g.t / M.seconds), size = mix(M.small, M.large, 1 - Math.pow(1 - k, 1.4)), f = M.light * HOUSE.smear.light * ease(g.t, 0, .55) * (1 - ease(k, .45, 1)) * (M.small / size) ** 2 * thin, a = g.way[0].body, x = .06 * Math.sin(g.born * 2) + .06 * g.t;
+    SMEAR.age.value = .3 + g.t * 1.1; SMEAR.size.value = size * .63; SMEAR.seed.value = SEEDS[g.born % SEEDS.length]; SMEAR.centre.value.set(here.x + Math.cos(a) * x, here.z + 1.14 + .06 * g.t, -(here.y + Math.sin(a) * x)); SMEAR.light.value = f > 0 ? 3.2 : 0; UNCUT.value = 0;
+    renderer.setRenderTarget(rt.fig); renderer.render(smear, view); blur(rt.fig, rt.fine1, rt.fine2, mix(.007, .020, k), per); blur(rt.fine2, rt.wide1, rt.wide2, .085, per);
+    u.glow.value.set(.86, .95, 1).multiplyScalar(f * .5 * HOUSE.glow); u.tint.value.set(.84, .94, 1); u.hot.value.set(1, 1, .97); u.add.value = f; u.bloom.value = .85; u.coarse.value = .08;
+  } else {
+    const T = TREAT[g.kind], f = S.force * thin, hot = clamp(f / T.peak), loose = 1 - S.focus; FIG.whole.value = S.whole; UNCUT.value = S.uncut; renderer.setRenderTarget(rt.fig); renderer.render(figure, view);
+    blur(rt.fig, rt.fine1, rt.fine2, (T.fine + .030 * loose * loose) * (T.way === 'take' ? Math.sqrt(S.spread) : S.spread), per); blur(rt.fine2, rt.wide1, rt.wide2, T.wide * S.spread, per);
+    if (T.way === 'add') u.glow.value.set(...T.tint.map((v, i) => f * T.glow * HOUSE.glow * mix(v, T.hot[i], hot))); u.gloom.value = T.gloom * f * (1 - S.uncut); u[T.way].value = f; u.tint.value.set(...T.tint); u.hot.value.set(...T.hot);
+    u.bloom.value = T.bloom; u.face.value = T.face * mix(.35, 1, S.focus); u.coarse.value = T.grain; u.rim.value = T.rim * f * S.focus * S.rim;
   }
-  renderer.setClearColor(ink, clear); through(pictureMaterial, null); return true;
 }
 
 // ---------------------------------------------------------------- where the visitor is, and where something may stand
@@ -407,8 +443,17 @@ const probeMaterial = new THREE.ShaderMaterial({ depthTest: false, depthWrite: f
 function sees(p) {
   const e = eyes(), d = Math.hypot(e.x - p.x, e.y - p.y), a = Math.atan2(e.x - p.x, p.y - e.y), u = probeMaterial.uniforms; scout.near = areas[me.area].near; scout.far = areas[me.area].far; scout.fov = 2 * Math.atan(1.15 / d) * 180 / Math.PI; scout.position.set(e.x, e.z, -e.y); scout.lookAt(p.x, p.z + .85, -p.y); scout.updateMatrixWorld(); scout.updateProjectionMatrix();
   const f = new THREE.Vector3(0, 0, -1).transformDirection(scout.matrixWorld); let i = 0; for (const h of [.12, .5, .95, 1.3, 1.58]) for (const s of [-1, 0, 1]) { const by = s * (h > 1.5 ? .07 : h > 1.2 ? .16 : .2), q = u.points.value[i++].set(p.x + Math.cos(a) * by, p.z + h, -(p.y + Math.sin(a) * by)), far = (q.x - e.x) * f.x + (q.y - e.z) * f.y + (q.z + e.y) * f.z; q.project(scout); q.set(q.x * .5 + .5, q.y * .5 + .5, far); }
-  renderer.setRenderTarget(asked); renderer.render(scene, scout); u.range.value.set(scout.near, scout.far); through(probeMaterial, told); renderer.readRenderTargetPixels(told, 0, 0, 15, 1, answer); renderer.setRenderTarget(null);
-  const seen = Array.from({ length: 15 }, (_, k) => answer[k * 4] > 127); return { all: seen.filter(Boolean).length / 15, up: seen.slice(6).every(Boolean) };
+  const seen = asks(); return { all: seen.filter(Boolean).length / 15, up: seen.slice(6).every(Boolean) };
+}
+function asks() {                                           // which of the fifteen points does the scout see?
+  const u = probeMaterial.uniforms; u.range.value.set(scout.near, scout.far); flatly(() => { renderer.setRenderTarget(asked); renderer.render(scene, scout); through(probeMaterial, told); renderer.readRenderTargetPixels(told, 0, 0, 15, 1, answer); });
+  return Array.from({ length: 15 }, (_, k) => answer[k * 4] > 127);
+}
+// and to a small thing: fifteen points on a ring of 3 cm about it, seen from the eyes or from another place (house metres). The share of them in sight
+function glimpse([x, y, z], from = eyes()) {
+  scout.near = areas[me.area].near; scout.far = areas[me.area].far; scout.fov = 8; scout.position.set(from.x, from.z, -from.y); scout.lookAt(x, z, -y); scout.updateMatrixWorld(); scout.updateProjectionMatrix(); const f = new THREE.Vector3(0, 0, -1).transformDirection(scout.matrixWorld), far = Math.hypot(x - from.x, y - from.y, z - from.z);
+  const right = new THREE.Vector3().setFromMatrixColumn(scout.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(scout.matrixWorld, 1); probeMaterial.uniforms.points.value.forEach((q, i) => { const a = i / 15 * 2 * Math.PI, r = i ? .03 : 0; q.set(x, z, -y).addScaledVector(right, Math.cos(a) * r).addScaledVector(up, Math.sin(a) * r).project(scout); q.set(q.x * .5 + .5, q.y * .5 + .5, far); });
+  return asks().filter(Boolean).length / 15;
 }
 
 // can one walk there in a straight line? Then it is most likely in sight too, also through a doorway: cheap to ask, and it only says which places are looked at first
@@ -442,7 +487,7 @@ function seek(dt, tries = 2) {
 
 // ---------------------------------------------------------------- the dice and the clock
 
-const night = { phase: 'start', rest: 0, scare: 0, linger: 0, black: 0, back: 0 };       // start, night, black, back, won; rest and scare: seconds still without a roll; linger: since the last half minute; black, back: how far those two have got
+const night = { phase: 'off', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false };       // off, card (the opening card lies open), night, black, back, won; rest and scare: seconds still without a roll; linger: since the last half minute; black, back: how far those two have got
 const log = [], note = o => { log.push({ at: Math.round(performance.now()), ...o }); if (log.length > 200) log.shift(); };
 // the dice alone, without looking at the night
 function toss(name) { if (!(name in HUNT.odds)) throw new Error(`no such roll: ${name}`); const first = die(), won = first < HUNT.odds[name]; if (!won) return { name, first, won, kind: null }; if (die() < HUNT.smear) return { name, first, won, kind: 'smear' }; let d = die(); for (const [kind, share] of Object.entries(HUNT.persons)) if ((d -= share) < 0) return { name, first, won, kind }; return { name, first, won, kind: 'frightened' }; }
@@ -461,18 +506,89 @@ function over(scared) { note({ gone: ghost.kind, scared }); ghost = null; night.
 
 let last = 0;
 function step(now) {
-  const dt = Math.min(.25, Math.max(0, now - last) / 1000); last = now; if (photo.marks.ground) setAside(); if (!V.walking || night.phase === 'start') return;
-  if (night.phase === 'night' && !V.busy) { arrive(); time(dt); } if (sought && night.phase === 'night') seek(dt);
+  const dt = Math.min(.25, Math.max(0, now - last) / 1000); last = now; if (!V.walking) return;
+  if (faint > 0 && (faint -= dt) <= 0) hushRadio();
+  if (night.phase === 'night' && !V.busy) { arrive(); time(dt); search(dt); if (night.phase !== 'night') return; } if (sought && night.phase === 'night') seek(dt); shine(now);
   const g = ghost; if (g && !g.still) {
     if (me.area !== g.area) { over(false); return; }        // through a door: what was in the other world stays there
     live(g, g.t + dt); if (done(g)) { over(g.flare !== null || g.go !== null); return; }
     if (g.kind === 'dark' && g.go !== null) {               // the attack, and no other comes to this
       if (!g.held) { if (V.busy) { g.go = null; g.left = g.t; } else g.held = V.busy = true; }       // from here the visitor stands, and only looks
-      if (g.held && light(g, g.t).black >= 1) { black = 1; Object.assign(night, { phase: 'black', black: 0 }); over(true); }
+      if (g.held && light(g, g.t).black >= 1) { black = 1; Object.assign(night, { phase: 'black', black: 0 }); over(true); hushRadio(); deal(tokens.map(t => t.place)); }       // and the game begins anew: none in hand, three others somewhere else
     }
   }
   if (night.phase === 'black') carry(dt); else if (night.phase === 'back') { night.back += dt; black = 1 - ease(night.back, 0, HUNT.attack.back); if (night.back >= HUNT.attack.back) { black = 0; V.busy = false; night.phase = 'night'; Object.assign(night, { rest: HUNT.rest.manifestation, scare: HUNT.rest.scare, linger: 0 }); } }
 }
+
+// ---------------------------------------------------------------- the three medallions
+
+// A small worn disc of brass with an eight-petalled rose [I], four centimetres across, on a ribbon that has been red. Drawn from numbers alone. In its own metres: the middle at the origin,
+// the face towards +z, the eye and the ribbon towards +y; so the place of the eyes, brought into the same measure, does for the light too, for the lamp is carried at the eyes.
+const tokenVertex = 'varying vec3 q, n, look; void main() { q = position; n = normal; look = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz - position; vec3 transformed = position;\n#include <project_vertex>\n}';
+const brass = V.graded(new THREE.ShaderMaterial({ vertexShader: tokenVertex, fragmentShader: `varying vec3 q, n, look; ${NOISE}
+  float relief(vec2 p) {                                    // metres; the high parts are rubbed flat
+    float r = length(p) / .0155, a = atan(p.y, p.x), petal = .34 + .52 * pow(abs(cos(a * 4.)), .7), h = .0011 * smoothstep(0., .22, petal - r) * (1. - .45 * smoothstep(.30, .02, abs(sin(a * 4.)) * r)); h = max(h, .0014 * smoothstep(.24, .12, r));
+    h += .0005 * smoothstep(.35, .75, cos(a * 28.)) * smoothstep(.05, .02, abs(r - .93)); return min(h, .00095) + .00018 * vnoise(vec3(p * 900., 2.)); }
+  void main() {
+    vec3 N = normalize(n), L = normalize(look); float high = .6, face = step(.9, N.z) * step(length(q.xy), .0160);
+    if (face > 0.) { vec2 e = vec2(.0003, 0.); float h = relief(q.xy); N = normalize(vec3(h - relief(q.xy + e.xy), h - relief(q.xy + e.yx), e.x)); high = h / .001; }
+    float on = max(dot(N, L), 0.), old = fbm(vec3(q.xy * 260., 5.)); vec3 metal = mix(vec3(.20, .17, .11), vec3(.88, .70, .38), clamp(.25 + .75 * high - .55 * smoothstep(.45, .75, old), 0., 1.));
+    gl_FragColor = vec4(metal * (.22 + .78 * on) + vec3(1., .86, .58) * .9 * pow(on, 38.) * (.4 + .6 * high), 1.); }` }), 'lit');
+const cloth = V.graded(new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: tokenVertex, fragmentShader: `varying vec3 q, n, look; ${NOISE}
+  void main() { float on = abs(dot(normalize(n), normalize(look))), weave = .86 + .14 * sin(q.y * 5200.), old = fbm(vec3(q.xy * 120., 1.)); gl_FragColor = vec4(mix(vec3(.46, .10, .09), vec3(.50, .27, .20), old) * weave * (.35 + .65 * on), 1.); }` }), 'lit');
+// the glint: what the lamp strikes out of it, seen from further off than the thing itself. Light added, softly pointed; walls and leaves hide it, but not the board it lies on
+const sparkVertex = 'uniform float size; varying vec2 p; void main() { p = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.); c.xyz *= 1. - .05 / max(length(c.xyz), .1); c.xy += position.xy * size; gl_Position = projectionMatrix * c; }';
+const sparkFragment = 'uniform float power; varying vec2 p; void main() { float r = length(p), k = exp(-r * r * 60.) + .30 * exp(-r * r * 7.) + .35 * exp(-abs(p.x) * 40. - r * 3.) + .35 * exp(-abs(p.y) * 40. - r * 3.); gl_FragColor = vec4(vec3(1., .84, .56) * k * power * smoothstep(1., .55, r), 1.); }';
+function mint() {
+  const all = new THREE.Group(), body = new THREE.Group(), add = (g, m) => body.add(new THREE.Mesh(g, m)), v2 = list => list.map(([x, y]) => new THREE.Vector2(x, y));
+  add(new THREE.LatheGeometry(v2([[0, -.0014], [.0188, -.0014], [.02, -.0008], [.02, .0008], [.0189, .0019], [.0168, .0019], [.0160, .0010], [.0159, .0010], [0, .0010]]), 48).rotateX(Math.PI / 2), brass); add(new THREE.TorusGeometry(.0036, .0008, 8, 20).translate(0, .0228, 0), brass);
+  for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(.0095, .066, 2, 14).translate(0, .033, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i); a.setXYZ(i, x * (.45 + .55 * ease(y, 0, .012)) + s * (.0010 + y * .13 + .0022 * Math.sin(y * 70 + s)), y + .0245, .0004 + .0014 * Math.sin(y * 95 + s * 1.3) ** 2 + (s > 0 ? .0006 : 0)); } g.computeVertexNormals(); add(g, cloth); }
+  const spark = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { size: { value: .06 }, power: { value: 0 } }, vertexShader: sparkVertex, fragmentShader: sparkFragment })); spark.frustumCulled = false; spark.renderOrder = 900;
+  all.add(body, spark); all.visible = false; return { all, body, spark, place: null, taken: false, fade: 0 };
+}
+const tokens = []; let found = 0;                           // the three, made at the first night; how many are in hand
+const toThree = (d, z = 0) => new THREE.Vector3(Math.cos(d * Math.PI / 180), z, -Math.sin(d * Math.PI / 180)), upward = new THREE.Vector3(0, 1, 0);
+function put(t, place) {                                    // lies flat with its ribbon along turn, or hangs with its face along it
+  const { at, turn, hangs } = place, z = hangs ? toThree(turn) : upward, y = hangs ? upward : toThree(turn), x = new THREE.Vector3().crossVectors(y, z), lift = hangs ? .0015 : .0022; t.all.position.set(at[0], at[2], -at[1]).addScaledVector(z, lift); t.all.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); Object.assign(t, { place, taken: false, fade: 0 }); t.body.visible = true;
+}
+const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const fair = lot => new Set(lot.map(p => p.room)).size === lot.length && new Set(lot.map(p => p.area)).size === 2 && lot.every((p, i) => lot.slice(i + 1).every(q => metres(p.at, q.at) >= HUNT.medallions.apart));
+function draws(but = []) { let lot; do lot = Array.from({ length: HUNT.medallions.many }, () => POOL[Math.floor(rnd.lay() * POOL.length)]); while (!fair(lot) || lot.some(p => but.includes(p))); return lot; }       // whole lots until one is right, so that every right lot is as likely as any other
+function deal(but) { found = 0; const lot = draws(but); while (tokens.length < lot.length) tokens.push(mint()); lot.forEach((p, i) => { put(tokens[i], p); scene.add(tokens[i].all); }); note({ laid: lot.map(p => `${p.room}: ${p.name}`) }); return lot; }
+
+const flat2 = p => Math.hypot(p.at[0] - me.x, p.at[1] - me.y), level = p => me.area === p.area && Math.abs(me.z - p.from[2]) < 1;       // metres over the floor to it; is one on its floor at all?
+const lying = () => tokens.filter(t => t.place && !t.taken);
+// not through a wall: one can walk straight to where it is in reach, or one sees it
+function open(p) { const q = { x: me.x, y: me.y, z: me.z, head: 2 }; areas[me.area].nav.walk(q, p.from[0] - q.x, p.from[1] - q.y); return Math.hypot(p.from[0] - q.x, p.from[1] - q.y) < .35 || glimpse(p.at) >= .4; }
+const glint = far => { const { full, gone } = HUNT.medallions.glint; return (1 - ease(far, full, gone)) ** 1.4; };       // the share of its strength at so many metres from the eyes: 1 up to 1.6, .52 at 3, 0 at 5
+function shine(now) {
+  for (const t of tokens) {
+    if (!t.place) continue; const [x, y, z] = t.place.at, far = Math.hypot(x - me.x, y - me.y, z - headUp()); if (t.taken) t.fade = Math.max(0, t.fade - .05); const near = level(t.place) || (me.area === t.place.area && Math.abs(me.z - t.place.from[2]) < 1.9);
+    t.all.visible = near && far < 8 && (!t.taken || t.fade > 0) && (t.place.area === 'outside' || me.z < 1.6 && t.place.from[2] < 1.6 || !!files.first.root); if (!t.all.visible) continue;
+    const u = t.spark.material.uniforms, turning = V.CALM ? .85 : .78 + .22 * Math.sin(now / 1000 * 2.3 + x * 7) * Math.sin(now / 1000 * .9 + y * 5); u.size.value = Math.max(.055, far * .021); u.power.value = (t.taken ? t.fade : 1) * SPARK * glint(far) * turning * (.35 + .65 * ease(far, .5, 1.3)); t.spark.visible = u.power.value > .002;
+  }
+}
+const SPARK = .62;                                          // the glint at its strongest, of full white
+let patience = 0;
+function search(dt) { if ((patience -= dt) > 0) return; for (const t of lying()) if (level(t.place) && flat2(t.place) <= HUNT.medallions.take) { patience = .15; if (open(t.place)) { pick(t); return; } } }
+// The one roll of a pickup is an ordinary roll: within 120 s of a manifestation, 20 s of a scare, or while something is there, there is none. The third medallion rolls nothing: it is day
+function pick(t) {
+  t.taken = true; t.fade = 1; t.body.visible = false; found++; note({ took: t.place.name, room: t.place.room, found }); if (found >= HUNT.medallions.many) { win(); return null; }
+  return roll('medallion');
+}
+// a click or a tap at a point of the page, the trigger where one looks: what lies there, within reach, is taken. true: it was
+function touch(px, py) {
+  if (night.phase !== 'night' || V.busy) return false; const vr = renderer.xr.isPresenting, from = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), way = vr || px === undefined ? new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld) : new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(camera).sub(from).normalize();
+  let best = null, off = Math.cos((vr ? 20 : 6) * Math.PI / 180); for (const t of lying()) { if (!level(t.place) || flat2(t.place) > HUNT.medallions.reach) continue; const [x, y, z] = t.place.at, k = at3.set(x, z, -y).sub(from).normalize().dot(way); if (k > off && open(t.place)) { best = t; off = k; } }
+  if (best) pick(best); return !!best;
+}
+
+// ---------------------------------------------------------------- the radio, as one of the night's incidents
+
+let faint = 0;                                              // seconds it still plays by itself
+// PASS 3: the dice that call this. Very faintly, for so many seconds: the waltzes, from the set in the living room. Sound off silences it like everything else
+function radio(seconds = 8) { if (night.phase !== 'night' || !(seconds > 0)) return false; faint = seconds; V.tune(true, 0, HUNT.radio.loud, HUNT.radio.swell); note({ radio: seconds }); return true; }
+function hushRadio(swell = HUNT.radio.swell) { faint = 0; if (V.radio.on) V.tune(false, 0, 0, swell); }
 
 // ---------------------------------------------------------------- the attack's end: black, silence, and the foot of the hill
 
@@ -483,32 +599,72 @@ function carry(dt) {
   }
   night.black += dt; if (night.black >= HUNT.attack.black && night.placed) Object.assign(night, { phase: 'back', back: 0, placed: false });
 }
-function toHill() {
-  if (night.phase !== 'black') return; const { x, y, z, to } = HUNT.hill, far = Math.hypot(to[0] - x, to[1] - y);
-  V.put('outside', { x, y, z, yaw: Math.atan2(-(to[0] - x), to[1] - y), pitch: Math.atan2(to[2] - z - me.eyeHeight, far) }); Object.assign(spot, { room: 'road', area: 'outside' }); night.placed = true;
+const hillPlace = () => { const { x, y, z, to } = HUNT.hill; return { x, y, z, yaw: Math.atan2(-(to[0] - x), to[1] - y), pitch: Math.atan2(to[2] - z - me.eyeHeight, Math.hypot(to[0] - x, to[1] - y)) }; };
+function toHill() { if (night.phase !== 'black') return; V.put('outside', hillPlace()); Object.assign(spot, { room: 'road', area: 'outside' }); night.placed = true; }
+
+// ---------------------------------------------------------------- the opening card
+
+const CARD = ['There are strange things walking the house. You may finish your quest without even seeing one, but if you do, know that they are mostly harmless.. mostly.', 'Three medallions lie hidden, in the house and about the yard. Find them all and the night will end.'];       // the first is the owner's, word for word
+const element = (tag, more = {}, ...inside) => { const e = Object.assign(document.createElement(tag), more); e.append(...inside); return e; };
+const card = element('dialog', { id: 'card' }, ...CARD.map(t => element('p', { textContent: t })), element('div', {}, element('button', { type: 'button', id: 'cardon', textContent: 'Go on' }), element('small', { className: 'mouse', textContent: 'Shift+H ends the night' }))); card.setAttribute('aria-label', 'Before you go on');
+card.querySelector('button').addEventListener('click', () => goOn()); card.addEventListener('close', () => goOn()); document.body.append(card);       // Esc closes it as well
+// the headset does not see the page: there it hangs in the room, a little more than a metre before the visitor, and either trigger goes on
+const sign = new THREE.Mesh(new THREE.PlaneGeometry(.92, .92 * 560 / 1024), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(element('canvas', { width: 1024, height: 560 })), transparent: true, depthTest: false, depthWrite: false })); sign.renderOrder = 1720; sign.frustumCulled = false; sign.material.map.colorSpace = THREE.SRGBColorSpace;
+{
+  const c = sign.material.map.image.getContext('2d'); c.fillStyle = '#0c1113e8'; c.beginPath(); c.roundRect(0, 0, 1024, 560, 24); c.fill(); c.fillStyle = '#c9c2b4'; c.font = '38px Georgia, serif'; let y = 84;
+  for (const text of CARD) { let line = ''; for (const word of text.split(' ')) { if (c.measureText(line + word).width > 904) { c.fillText(line.trim(), 60, y); y += 53; line = ''; } line += word + ' '; } c.fillText(line.trim(), 60, y); y += 53 + 26; }
+  c.fillStyle = '#2b3a40'; c.beginPath(); c.roundRect(60, 446, 210, 74, 10); c.fill(); c.fillStyle = '#e4ddcf'; c.textAlign = 'center'; c.fillText('Go on', 165, 495);
+}
+function openCard() {
+  night.phase = 'card'; guest.still = stand; V.keys.clear();
+  if (renderer.xr.isPresenting) { const h = camera.position, w = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), a = Math.atan2(-w.x, -w.z); sign.position.set(h.x - Math.sin(a) * 1.25, h.y - .08, h.z - Math.cos(a) * 1.25); sign.rotation.set(0, a, 0); rig.add(sign); }
+  else { V.freeMouse(); card.showModal(); }
+}
+let stood = 0;                                              // pictures drawn under the card
+function stand() { if (++stood === 3) warm(); shine(0); renderer.render(scene, camera); }       // the house waits: it is drawn, and nothing in it moves
+function goOn() {
+  if (night.phase !== 'card') return; guest.still = null; night.phase = 'night'; last = performance.now(); sign.removeFromParent(); if (card.open) card.close(); warm();
+  if (!renderer.xr.isPresenting) { renderer.domElement.focus(); if (V.mouseHeld) V.lock(); }
+}
+// every shader once, under the card, so that nothing stumbles when the first of them comes: a picture of each kind, painted over in the same breath
+let cold = true;
+function warm() {
+  if (!cold) return; cold = false; const e = eyes(), was = ghost, shown = tokens.map(t => t.all.visible); for (const kind of ['smear', 'watcher']) { ghost = { kind, t: 1, go: null, flare: null, left: null, born: 0, at: { x: e.x + 1, y: e.y, z: me.z }, way: [{ x: e.x + 1, y: e.y, z: me.z, body: 0, hem: 0, eye: e }] }; draw(); }
+  ghost = was; sees({ x: e.x + 1, y: e.y, z: me.z }); const t = tokens[0]; if (t) { const p = t.all.position.clone(); t.all.position.set(0, 0, -1).applyMatrix4(camera.matrixWorld); t.all.visible = t.spark.visible = true; renderer.render(scene, camera); t.all.position.copy(p); t.all.visible = shown[0]; } renderer.render(scene, camera);
 }
 
-// the third medallion's way out (pass 2): the hauntings stop at once, whatever is there, and it is day
-function win() {
-  if (night.phase === 'won') return; if (ghost?.held || night.phase !== 'night') V.busy = false; if (night.phase === 'black' && !night.placed && files.outside.root) toHill();
-  ghost = sought = null; black = 0; night.phase = 'won'; setLamp(1); V.wear('day'); note({ won: true });
+// ---------------------------------------------------------------- the beginning and the end
+
+const style = element('link', { rel: 'stylesheet', href: new URL('haunt.css', import.meta.url).href }), styled = new Promise(done => { style.onload = style.onerror = done; }); document.head.append(style); await styled;
+const choices = document.getElementById('choices'), way = element('button', { type: 'button', id: 'endnight' }, 'End the night ', element('kbd', { textContent: 'Shift H' })); way.setAttribute('aria-keyshortcuts', 'Shift+H'); way.addEventListener('click', () => end());
+const ROWS = [['sound', 'Sound', () => V.hush()], ['endnight', 'End the night', () => end()]];       // all there is on the headset's panel
+
+// the night, where the visitor stands: a new game
+export function begin({ seed, card: shown = true } = {}) {
+  if (guest.asleep || !V.walking) return false; reseed(seed); V.shutMenu(false); V.panel_(false); if (V.radio.on) V.tune(false);
+  Object.assign(guest, { asleep: true, step, draw, touch, end, goOn, choices: ROWS }); document.body.classList.add('haunted'); choices.append(way); V.wear('night'); mood.t = .9999;       // no dusk: the next picture is night
+  Object.assign(night, { phase: 'night', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false }); ghost = sought = null; black = 0; log.length = 0; Object.assign(spot, { room: roomAt(me.area, me.x, me.y, me.z), area: me.area }); last = performance.now(); stood = 0;
+  deal(); V.lay(); V.seek(); V.label(); if (shown) openCard(); else warm(); return true;
 }
+// day again where one stands, and all of this gone at once: what is there, what lies hidden, the card, the faint radio. The look alone takes the museum's own 0.8 s, for full daylight in one picture would be a blow to the eyes
+function leave(phase) {
+  if (!guest.asleep) return; if (night.phase === 'black' && !night.placed && files.outside.root) toHill(); if (ghost?.held || night.phase === 'black' || night.phase === 'back') V.busy = false;
+  ghost = sought = null; black = 0; night.phase = phase; note({ [phase]: true }); setLamp(1); hushRadio(.25); for (const t of tokens) { t.place = null; t.all.removeFromParent(); }
+  Object.assign(guest, { asleep: false, step: null, draw: null, still: null, touch: null, end: null, goOn: null }); V.shutMenu(); V.panel_(false); guest.choices = null; way.remove(); sign.removeFromParent(); if (card.open) card.close(); document.body.classList.remove('haunted');
+  for (const t of [house, asked, told, ...Object.values(rt), ...prints]) t.dispose(); shape.w = 0;       // pictures as large as the screen, and by day nobody needs them; three.js makes them anew for the next night
+  V.wear('day'); V.lay(); V.seek(); V.label(); if (!renderer.xr.isPresenting && !document.activeElement?.closest('dialog')) renderer.domElement.focus();
+}
+const end = () => leave('off');                             // Shift+H, or the menu's row
+const win = () => leave('won');                             // the third medallion: nothing more is rolled, nothing waits
 
-// ---------------------------------------------------------------- the beginning
+// ---------------------------------------------------------------- for test/hunt.mjs and for trying things out: venset.hunt in the console. Nobody is told of it in the house
 
-function setAside() { for (const m of Object.values(photo.marks)) scene.remove(m); photo.marks = {}; photo.spots.length = 0; }       // the rings on the floor go, before any picture has shown them
-begin.addEventListener('click', () => { if (night.phase !== 'start') return; night.phase = 'night'; Object.assign(spot, { room: roomAt(me.area, me.x, me.y, me.z), area: me.area }); V.load('outside', true).catch(e => console.warn(e)); });       // the yard is fetched now, quietly, so that nobody is ever carried to a loading bar
-V.guest.step = step; V.guest.draw = draw;
-
-// ---------------------------------------------------------------- for test/hunt.mjs and for trying things out: venset.hunt in the console, and the address of the page. Nobody is told of it in the house
-
-// ?seed=1  the dice from a number            ?at=outside  the yard; hill, veranda, or any room by name; or x,y,z,yaw,pitch in metres and degrees: where one begins
-// ?look=watcher&t=5 (&go=4)  that manifestation, held at that second of its life (go: when it began to come, or to flare)
-const STARTS = { house: null, outside: null, hill: null, veranda: null, living: [-2.2, -1.4, 0, 100, 0], kitchen: [2.4, -1.2, 0, 200, 0], entry: [-.2, 1.2, 0, 180, 0], hall: [.9, -1, 0, 90, 0], utility: [2, -4.2, 0, 160, 0], landing: [.9, -3.3, 2.27, 90, 0], storage: [-1.7, -2.7, 2.26, 90, 0], rose: [.3, -2, 2.24, 0, 0], red: [2, -3.1, 2.2, -80, 0] };
-async function go(name) {
+//   await venset.haunting(); venset.hunt.begin({ seed: 1, card: false }); await venset.hunt.go('living'); venset.hunt.force('watcher')
+const STARTS = { door: [1.3, -5.46, -.39, -90, 0, 1], house: null, outside: null, hill: null, veranda: null, living: [-2.2, -1.4, 0, 100, 0], kitchen: [2.4, -1.2, 0, 200, 0], entry: [-.2, 1.2, 0, 180, 0], hall: [.9, -1, 0, 90, 0], utility: [2, -4.2, 0, 160, 0], landing: [.9, -3.3, 2.27, 90, 0], storage: [-1.7, -2.7, 2.26, 90, 0], rose: [.3, -2, 2.24, 0, 0], red: [2, -3.1, 2.2, -80, 0] };
+async function go(name) {                                   // any of these, or x,y,z,yaw,pitch in metres and degrees, with ,1 at the end for the yard
   const p = STARTS[name] ?? (name.includes(',') ? name.split(',').map(Number) : null), out = ['outside', 'hill', 'veranda'].includes(name) || (p && p[5] === 1);
   if (out) await V.load('outside'); else if (p && p[2] > 1) await V.load('first');
-  if (name === 'hill') { const { x, y, z, to } = HUNT.hill; V.put('outside', { x, y, z, yaw: Math.atan2(-(to[0] - x), to[1] - y), pitch: Math.atan2(to[2] - z - me.eyeHeight, Math.hypot(to[0] - x, to[1] - y)) }); }
+  if (name === 'hill') V.put('outside', hillPlace());
   else if (name === 'outside') V.put('outside', V.doors[0].at); else if (name === 'veranda') V.put('outside', V.doors[2].at); else if (!p) V.put('house', V.doors[1].at); else V.put(out ? 'outside' : 'house', { x: p[0], y: p[1], z: p[2], yaw: (p[3] ?? 0) * Math.PI / 180, pitch: (p[4] ?? 0) * Math.PI / 180 });
   Object.assign(spot, { room: roomAt(me.area, me.x, me.y, me.z), area: me.area }); return where();
 }
@@ -516,20 +672,19 @@ function force(kind) {                                      // now, whatever the
   if (!(kind === 'smear' || kind in TREAT)) throw new Error(`no such manifestation: ${kind}`); if (night.phase !== 'night') return null; ghost = null; sought = { kind, again: 0, list: null, anywhere: true }; seek(0, 1e3); sought = null; return active();
 }
 const active = () => { const g = ghost; if (!g) return null; const P = g.kind === 'smear' ? g.at : root(g, g.t), e = eyes(); return { kind: g.kind, t: g.t, go: g.go, flare: g.flare, left: g.left, held: g.held, room: g.room, tier: g.tier, first: g.far, x: P.x, y: P.y, z: P.z, yaw: P.yaw, away: Math.hypot(e.x - P.x, e.y - P.y), light: g.kind === 'smear' ? null : light(g, g.t) }; };
+const told_ = t => ({ name: t.place.name, room: t.place.room, area: t.place.area, at: t.place.at, from: t.place.from, taken: t.taken });
 V.hunt = {
-  HUNT, HOUSE, TREAT, N, night, log, seed, ready: false, force, roll, toss, where, win, go, roomAt, root, sees, GONE, SHOCK, LUNGE, RUSH, PASS,
-  get active() { return active(); }, get sought() { return sought?.kind ?? null; }, get black() { return black; },
+  HUNT, HOUSE, TREAT, N, POOL, night, log, CARD, begin, force, roll, toss, where, win, end, go, roomAt, root, sees, glimpse, glint, radio, tokens, fair, GONE, SHOCK, QUICK, LUNGE, RUSH, PASS, SPARK,
+  get seed() { return rnd.seed; }, get active() { return active(); }, get sought() { return sought?.kind ?? null; }, get black() { return black; }, get faint() { return faint; },
+  // the medallions: the three places of this game; how many are in hand; the nearest that still lies in this part, with its metres; take: that one, or by its number; place: three others, from a number; draws: a lot on paper only
+  get places() { return tokens.filter(t => t.place).map(told_); }, get found() { return found; },
+  here() { const t = lying().filter(t => t.place.area === me.area).sort((a, b) => flat2(a.place) - flat2(b.place))[0]; return t ? { ...told_(t), away: flat2(t.place), open: level(t.place) && open(t.place) } : null; },
+  take(i) { if (night.phase !== 'night') return null; const t = i === undefined ? lying().sort((a, b) => (a.place.area !== me.area) - (b.place.area !== me.area) || flat2(a.place) - flat2(b.place))[0] : tokens[i]; if (!t || t.taken) return null; const { name } = t.place; return { took: name, roll: pick(t), found }; },
+  place(seed) { if (night.phase === 'off' || night.phase === 'won') return null; rnd.lay = dice(seed); return deal().map(p => p.name); }, draws(seed, n = 1) { const was = rnd.lay; rnd.lay = dice(seed); const all = Array.from({ length: n }, () => draws().map(p => POOL.indexOf(p))); rnd.lay = was; return all; },
+  lay(i, name, room) { put(tokens[i], POOL.find(p => p.name === name && (!room || p.room === room))); shine(performance.now()); return told_(tokens[i]); },       // that one there, for the proofs and the pictures
   cooldown(s = 0) { night.rest = s; }, clear() { ghost = sought = null; }, told(...values) { rnd.told = values; }, pass(seconds) { for (let s = seconds; s > 0; s -= 1) if (night.phase === 'night') time(Math.min(1, s)); },
   // holds the living manifestation at a second of its life; the same second is the same picture. null lets it live on. come: when it is to begin to come, or the frightened one to flare
   still(t, come = null) { const g = ghost; if (!g) return null; if (t === null) { g.still = false; return active(); } const { x, y, z, body } = g.way[0]; Object.assign(g, { still: true, t: 0, go: null, flare: null, left: null, rushed: false, turn: 0, at: { x, y, z }, way: [{ x, y, z, body, hem: body, eye: eyes() }] }); if (come !== null) { live(g, Math.min(t, come)); if (t >= come) g[g.kind === 'frightened' ? 'flare' : 'go'] = come; } live(g, t); g.t = t; return active(); },
   // how much of what the figure covers in the last picture is not hidden by anything
   unhidden() { const { width: w, height: h } = rt.fig, b = new Uint16Array(w * h * 4), cover = u => { UNCUT.value = u; renderer.getClearColor(ink); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.setRenderTarget(rt.fig); renderer.render(figure, camera); renderer.readRenderTargetPixels(rt.fig, 0, 0, w, h, b); renderer.setRenderTarget(null); renderer.setClearColor(ink, a); let s = 0; for (let i = 1; i < b.length; i += 4) s += THREE.DataUtils.fromHalfFloat(b[i]); return s; }; const cut = cover(0), whole = cover(1); return whole ? cut / whole : 0; },
 };
-
-await opened;                                               // the house stands
-{                                                           // every shader once, under the start page, so that nothing stumbles when the first of them comes: a picture of each kind, painted over in the same breath
-  const e = eyes(), before = ghost; for (const kind of ['smear', 'watcher']) { ghost = { kind, t: 1, go: null, flare: null, left: null, born: 0, at: { x: e.x + 1, y: e.y, z: me.z }, way: [{ x: e.x + 1, y: e.y, z: me.z, body: 0, hem: 0, eye: e }] }; draw(); } ghost = before; sees({ x: e.x + 1, y: e.y, z: me.z }); renderer.setRenderTarget(null); renderer.render(scene, camera);
-}
-if (ask.has('at')) { begin.disabled = true; await go(ask.get('at')).catch(e => console.warn(e)); begin.disabled = false; begin.focus(); }
-if (ask.has('look')) begin.addEventListener('click', () => { if (force(ask.get('look')) && ask.has('t')) V.hunt.still(+ask.get('t'), ask.has('go') ? +ask.get('go') : null); });
-V.hunt.ready = true;
