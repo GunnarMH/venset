@@ -3,7 +3,8 @@
 // empty by day (guest, near the end of app.js): a step before each picture, a way of drawing it, the menu's rows, a touch. The end - Shift+H anywhere, the menu's own row, the third
 // medallion - gives all of it back, and nothing of this file is left in the house.
 // In this file: the rules (HUNT) and the places where a medallion may lie (POOL) - the study's figure and smear - how they are laid into the house, for one eye or two - the acting -
-// where one may stand - the dice and the clock - the medallions - the attack and the return - the card, the menu, the beginning and the end - the hooks for the tests.
+// where one may stand - the dice and the clock - the medallions, and the sight of one taken - the sounds: of the apparitions, and the quiet ones with their own dice - the attack and the
+// return - the card, the menu, the beginning and the end - the hooks for the tests.
 // The house's metres are x east, y north, z up, as everywhere in the viewer; three.js has (x, z, -y). Names ending in 3 are in the latter.
 import * as THREE from './vendor/three.module.js';
 
@@ -36,10 +37,37 @@ const HUNT = {
   frightened: { flares: 9.6, near: 2 },                     // it gathers (the study's 2.2 s) and stays faintly until here, then flares and is gone 1.2 s later, at 10.8 s; at once if one comes nearer than this
   watcher: { there: 2.4, closing: 1, within: 2, near: 2, stays: 30 },       // it can be advanced on once it has gathered: 1 m nearer within 2 s, or nearer than 2 m; then it comes, passes through, and dissolves. Otherwise it is gone at 30 s
   dark: { there: 2.9, pace: .25, near: 3, soonest: 4.7, stays: 30 },       // from 2.9 s it comes nearer, m/s; within 3 m it closes, though not before the study's 4.7 s; if it never gets there it is gone at 30 s
-  attack: { black: 3, back: 2 },                            // seconds the black holds (the melody's place, pass 3), and that the view takes to come back
+  attack: { black: 10.5, back: 2 },                         // seconds the black holds - as long as haunt_melody.mp3, which plays in it (TUNE in sounds/make_ghosts.py) - and that the view takes to come back
   hill: { x: 8.3, y: 43.2, z: -7.154, to: [0, -1, 2.6] },    // the road shoulder at the foot of the drive (x and y the brief's, the ground read off the walking map), and what one looks up at: the house
   // three lie in the house and the yard, no two in one room or zone nor within so many metres of each other. One is taken by walking so near it, or by a click or the trigger within reach
   medallions: { many: 3, apart: 2, take: .9, reach: 1.5, glint: { full: 1.6, gone: 5 } },       // glint: metres from the eyes within which it has all its strength, and at which there is none
+  // one that was taken is held up before the eyes: metres ahead, times life size, seconds in all, and of these to come and to go. Nothing that was won appears before it is over, and the third ends the night then
+  shown: { ahead: .5, size: 2, seconds: 1.8, rise: .25, gone: .45 },
+  // What an apparition is heard to do. gain: every file has its peak at -3 dBFS; it holds within ref metres and falls with the distance beyond; up: metres over its feet. The melody has no place, it is in the black
+  sounds: {
+    gasp: { file: 'haunt_gasp', gain: .08, ref: 2.5, up: 1.5 },       // the white one, as its flare begins
+    hiss: { file: 'haunt_hiss', gain: .08, ref: 2.5, up: 1.5 },       // the grey one, as it begins to come: strongest where the lean becomes the rush
+    moan: { file: 'haunt_moan', gain: .07, ref: 2.5, up: 1.5 },       // the black one, as it begins to close; the last of it lies in the black
+    melody: { file: 'haunt_melody', gain: .06 },
+  },
+  // The quiet sounds, heard and not found. Thrown for every half minute of the night, one at a time, and never in the first ten seconds of it
+  events: {
+    every: 30, first: 10, odds: { house: 1 / 2, outside: 1 / 4 },
+    from: 3, to: 8, roll: .5,                               // metres from the visitor; and how the loudness falls beyond the first of them: 5 dB less at 8 m
+    wall: { gain: .7, cut: 1500 },                          // in another room or behind something: so much of it, and nothing above so many Hz
+    // house, outside: the weight there, 0 never; gain as above, up to 3 m; up: metres over the floor. The steps go on the floor above, where there is one; the radio plays where it stands, for so many seconds, within so many metres of it
+    list: {
+      whisper: { files: ['haunt_whisper'], house: 1, outside: 1, gain: .026, up: 1.5 },
+      laugh: { files: ['haunt_laugh'], house: 1, outside: 1, gain: .039, up: 1.4 },
+      cry: { files: ['haunt_cry'], house: 1, outside: 1, gain: .052, up: 1.2 },
+      sigh: { files: ['haunt_sigh'], house: 1, outside: 1, gain: .032, up: 1.4 },
+      knock: { files: ['haunt_knock'], house: 1, outside: 1, gain: .034, up: 1.1 },
+      chair: { files: ['haunt_chair'], house: 1, outside: 0, gain: .050, up: .45 },
+      door: { files: ['haunt_door'], house: 1, outside: 1, gain: .039, up: 1 },
+      steps: { files: ['steps_above_01', 'steps_above_02', 'steps_above_03'], house: 2, outside: 0, gain: .038, above: true },
+      radio: { house: 1, outside: 0, seconds: [5, 9], within: 9 },
+    },
+  },
   radio: { loud: .1, swell: 1.5 },                          // the set in the living room, playing by itself: of its full loudness, and the seconds it takes to come and to go
   major: ['living', 'kitchen', 'entry', 'hall', 'landing', 'storage', 'rose', 'red'],
   // read off the walking map: x0, x1, y0, y1. The strips between them are doorways and borders: there one is still where one was
@@ -79,10 +107,10 @@ const ease = (t, a, b) => { const k = clamp((t - a) / (b - a)); return k * k * (
 const sway = (t, s) => Math.sin(t * 1.31 + s * 7.7) * .5 + Math.sin(t * 2.17 + s * 3.1) * .3 + Math.sin(t * 3.73 + s * 11.3) * .2;
 const turned = a => Math.atan2(Math.sin(a), Math.cos(a));
 const dice = seed => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };       // mulberry32
-// three streams, so that neither looking for a place nor laying out the medallions ever changes the next roll; told: values the tests want to see first
-const rnd = { seed: 0, die: null, place: null, lay: null, told: [] };
-function reseed(seed = crypto.getRandomValues(new Int32Array(1))[0]) { Object.assign(rnd, { seed, die: dice(seed), place: dice(seed ^ 0x9E3779B9), lay: dice(seed ^ 0x51ED270B), told: [] }); }
-const die = () => rnd.told.length ? rnd.told.shift() : rnd.die();
+// four streams, so that neither looking for a place nor laying out the medallions nor the quiet sounds ever change the next roll; told, foretold: values the tests want to see first, of the dice and of the quiet sounds' dice
+const rnd = { seed: 0, die: null, place: null, lay: null, hear: null, told: [], foretold: [] };
+function reseed(seed = crypto.getRandomValues(new Int32Array(1))[0]) { Object.assign(rnd, { seed, die: dice(seed), place: dice(seed ^ 0x9E3779B9), lay: dice(seed ^ 0x51ED270B), hear: dice(seed ^ 0x2545F491), told: [], foretold: [] }); }
+const die = () => rnd.told.length ? rnd.told.shift() : rnd.die(), hear = () => rnd.foretold.length ? rnd.foretold.shift() : rnd.hear();
 const headUp = () => renderer.xr.isPresenting ? rig.position.y + camera.position.y : me.foot + me.eye;       // how high the eyes are, in the house
 
 // ---------------------------------------------------------------- the study's figure and smear, word for word from hauntings/ghost.js
@@ -332,7 +360,7 @@ function live(g, until) {
   }
   g.t = until;                                              // its age is the clock's, not the last tick's: what is left over of every picture would add up to a slow ghost
 }
-function comes(g, now) { if (!V.busy) g.go = now; }         // not while the visitor is between two areas
+function comes(g, now) { if (!V.busy && !night.dawn) g.go = now; }        // not while the visitor is between two areas, nor with the third medallion in hand
 
 const past = (g, t) => g.way[clamp(Math.round(t / TICK), 0, g.way.length - 1)];
 // Nothing here is sudden (owner, 2026-12-28: "No jump scares!"): the glow swells, the lunge is seen coming, the engulfing is a slow fade, and the camera never shakes.
@@ -487,11 +515,11 @@ function seek(dt, tries = 2) {
 
 // ---------------------------------------------------------------- the dice and the clock
 
-const night = { phase: 'off', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false };       // off, card (the opening card lies open), night, black, back, won; rest and scare: seconds still without a roll; linger: since the last half minute; black, back: how far those two have got
+const night = { phase: 'off', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false, quiet: 0, dawn: false };       // off, card (the opening card lies open), night, black, back, won; rest and scare: seconds still without a roll; linger: since the last half minute; black, back: how far those two have got; quiet: seconds of this night, by which the quiet sounds go; dawn: the third is being looked at, and then it is day
 const log = [], note = o => { log.push({ at: Math.round(performance.now()), ...o }); if (log.length > 200) log.shift(); };
 // the dice alone, without looking at the night
 function toss(name) { if (!(name in HUNT.odds)) throw new Error(`no such roll: ${name}`); const first = die(), won = first < HUNT.odds[name]; if (!won) return { name, first, won, kind: null }; if (die() < HUNT.smear) return { name, first, won, kind: 'smear' }; let d = die(); for (const [kind, share] of Object.entries(HUNT.persons)) if ((d -= share) < 0) return { name, first, won, kind }; return { name, first, won, kind: 'frightened' }; }
-const barred = () => night.phase !== 'night' ? night.phase : ghost || sought ? 'something is there' : night.rest > 0 ? 'cooldown' : night.scare > 0 ? 'after a scare' : null;
+const barred = () => night.phase !== 'night' ? night.phase : night.dawn ? 'the third medallion' : ghost || sought ? 'something is there' : night.rest > 0 ? 'cooldown' : night.scare > 0 ? 'after a scare' : null;
 function roll(name) { const why = barred(); if (why) { note({ name, room: spot.room, why }); return { name, won: false, kind: null, why }; } const r = toss(name); note({ ...r, room: spot.room }); if (r.won) sought = { kind: r.kind, again: 0, list: null }; return r; }
 
 function time(dt) {                                         // while somebody walks in the night
@@ -508,12 +536,13 @@ let last = 0;
 function step(now) {
   const dt = Math.min(.25, Math.max(0, now - last) / 1000); last = now; if (!V.walking) return;
   if (faint > 0 && (faint -= dt) <= 0) hushRadio();
-  if (night.phase === 'night' && !V.busy) { arrive(); time(dt); search(dt); if (night.phase !== 'night') return; } if (sought && night.phase === 'night') seek(dt); shine(now);
+  if (night.phase === 'night' && !V.busy) { arrive(); time(dt); if (!night.dawn) search(dt); } if (sought && night.phase === 'night' && !shown.on) seek(dt); shine(now);
+  if (shown.on) { present(dt); if (night.phase === 'won') return; } quietly(dt); follow();
   const g = ghost; if (g && !g.still) {
     if (me.area !== g.area) { over(false); return; }        // through a door: what was in the other world stays there
-    live(g, g.t + dt); if (done(g)) { over(g.flare !== null || g.go !== null); return; }
+    const { flare, go } = g; live(g, g.t + dt); if (flare === null && g.flare !== null) utter('gasp', g); if (g.kind === 'watcher' && go === null && g.go !== null) utter('hiss', g); if (done(g)) { over(g.flare !== null || g.go !== null); return; }
     if (g.kind === 'dark' && g.go !== null) {               // the attack, and no other comes to this
-      if (!g.held) { if (V.busy) { g.go = null; g.left = g.t; } else g.held = V.busy = true; }       // from here the visitor stands, and only looks
+      if (!g.held) { if (V.busy) { g.go = null; g.left = g.t; } else { g.held = V.busy = true; utter('moan', g); } }       // from here the visitor stands, and only looks
       if (g.held && light(g, g.t).black >= 1) { black = 1; Object.assign(night, { phase: 'black', black: 0 }); over(true); hushRadio(); deal(tokens.map(t => t.place)); }       // and the game begins anew: none in hand, three others somewhere else
     }
   }
@@ -525,7 +554,7 @@ function step(now) {
 // A small worn disc of brass with an eight-petalled rose [I], four centimetres across, on a ribbon that has been red. Drawn from numbers alone. In its own metres: the middle at the origin,
 // the face towards +z, the eye and the ribbon towards +y; so the place of the eyes, brought into the same measure, does for the light too, for the lamp is carried at the eyes.
 const tokenVertex = 'varying vec3 q, n, look; void main() { q = position; n = normal; look = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz - position; vec3 transformed = position;\n#include <project_vertex>\n}';
-const brass = V.graded(new THREE.ShaderMaterial({ vertexShader: tokenVertex, fragmentShader: `varying vec3 q, n, look; ${NOISE}
+const brassFragment = `varying vec3 q, n, look; ${NOISE}
   float relief(vec2 p) {                                    // metres; the high parts are rubbed flat
     float r = length(p) / .0155, a = atan(p.y, p.x), petal = .34 + .52 * pow(abs(cos(a * 4.)), .7), h = .0011 * smoothstep(0., .22, petal - r) * (1. - .45 * smoothstep(.30, .02, abs(sin(a * 4.)) * r)); h = max(h, .0014 * smoothstep(.24, .12, r));
     h += .0005 * smoothstep(.35, .75, cos(a * 28.)) * smoothstep(.05, .02, abs(r - .93)); return min(h, .00095) + .00018 * vnoise(vec3(p * 900., 2.)); }
@@ -533,17 +562,21 @@ const brass = V.graded(new THREE.ShaderMaterial({ vertexShader: tokenVertex, fra
     vec3 N = normalize(n), L = normalize(look); float high = .6, face = step(.9, N.z) * step(length(q.xy), .0160);
     if (face > 0.) { vec2 e = vec2(.0003, 0.); float h = relief(q.xy); N = normalize(vec3(h - relief(q.xy + e.xy), h - relief(q.xy + e.yx), e.x)); high = h / .001; }
     float on = max(dot(N, L), 0.), old = fbm(vec3(q.xy * 260., 5.)); vec3 metal = mix(vec3(.20, .17, .11), vec3(.88, .70, .38), clamp(.25 + .75 * high - .55 * smoothstep(.45, .75, old), 0., 1.));
-    gl_FragColor = vec4(metal * (.22 + .78 * on) + vec3(1., .86, .58) * .9 * pow(on, 38.) * (.4 + .6 * high), 1.); }` }), 'lit');
-const cloth = V.graded(new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: tokenVertex, fragmentShader: `varying vec3 q, n, look; ${NOISE}
-  void main() { float on = abs(dot(normalize(n), normalize(look))), weave = .86 + .14 * sin(q.y * 5200.), old = fbm(vec3(q.xy * 120., 1.)); gl_FragColor = vec4(mix(vec3(.46, .10, .09), vec3(.50, .27, .20), old) * weave * (.35 + .65 * on), 1.); }` }), 'lit');
+    gl_FragColor = vec4(metal * (.22 + .78 * on) + vec3(1., .86, .58) * .9 * pow(on, 38.) * (.4 + .6 * high), 1.); }`;
+const clothFragment = `varying vec3 q, n, look; ${NOISE}
+  void main() { float on = abs(dot(normalize(n), normalize(look))), weave = .86 + .14 * sin(q.y * 5200.), old = fbm(vec3(q.xy * 120., 1.)); gl_FragColor = vec4(mix(vec3(.46, .10, .09), vec3(.50, .27, .20), old) * weave * (.35 + .65 * on), 1.); }`;
+const brass = V.graded(new THREE.ShaderMaterial({ vertexShader: tokenVertex, fragmentShader: brassFragment }), 'lit'), cloth = V.graded(new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: tokenVertex, fragmentShader: clothFragment }), 'lit');
 // the glint: what the lamp strikes out of it, seen from further off than the thing itself. Light added, softly pointed; walls and leaves hide it, but not the board it lies on
 const sparkVertex = 'uniform float size; varying vec2 p; void main() { p = position.xy; vec4 c = modelViewMatrix * vec4(0., 0., 0., 1.); c.xyz *= 1. - .05 / max(length(c.xyz), .1); c.xy += position.xy * size; gl_Position = projectionMatrix * c; }';
 const sparkFragment = 'uniform float power; varying vec2 p; void main() { float r = length(p), k = exp(-r * r * 60.) + .30 * exp(-r * r * 7.) + .35 * exp(-abs(p.x) * 40. - r * 3.) + .35 * exp(-abs(p.y) * 40. - r * 3.); gl_FragColor = vec4(vec3(1., .84, .56) * k * power * smoothstep(1., .55, r), 1.); }';
-function mint() {
-  const all = new THREE.Group(), body = new THREE.Group(), add = (g, m) => body.add(new THREE.Mesh(g, m)), v2 = list => list.map(([x, y]) => new THREE.Vector2(x, y));
+function strike(brass, cloth) {                             // the thing itself, of whatever stuff it is given
+  const body = new THREE.Group(), add = (g, m) => body.add(new THREE.Mesh(g, m)), v2 = list => list.map(([x, y]) => new THREE.Vector2(x, y));
   add(new THREE.LatheGeometry(v2([[0, -.0014], [.0188, -.0014], [.02, -.0008], [.02, .0008], [.0189, .0019], [.0168, .0019], [.0160, .0010], [.0159, .0010], [0, .0010]]), 48).rotateX(Math.PI / 2), brass); add(new THREE.TorusGeometry(.0036, .0008, 8, 20).translate(0, .0228, 0), brass);
   for (const s of [-1, 1]) { const g = new THREE.PlaneGeometry(.0095, .066, 2, 14).translate(0, .033, 0), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i); a.setXYZ(i, x * (.45 + .55 * ease(y, 0, .012)) + s * (.0010 + y * .13 + .0022 * Math.sin(y * 70 + s)), y + .0245, .0004 + .0014 * Math.sin(y * 95 + s * 1.3) ** 2 + (s > 0 ? .0006 : 0)); } g.computeVertexNormals(); add(g, cloth); }
-  const spark = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { size: { value: .06 }, power: { value: 0 } }, vertexShader: sparkVertex, fragmentShader: sparkFragment })); spark.frustumCulled = false; spark.renderOrder = 900;
+  return body;
+}
+function mint() {
+  const all = new THREE.Group(), body = strike(brass, cloth), spark = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { size: { value: .06 }, power: { value: 0 } }, vertexShader: sparkVertex, fragmentShader: sparkFragment })); spark.frustumCulled = false; spark.renderOrder = 900;
   all.add(body, spark); all.visible = false; return { all, body, spark, place: null, taken: false, fade: 0 };
 }
 const tokens = []; let found = 0;                           // the three, made at the first night; how many are in hand
@@ -554,7 +587,7 @@ function put(t, place) {                                    // lies flat with it
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const fair = lot => new Set(lot.map(p => p.room)).size === lot.length && new Set(lot.map(p => p.area)).size === 2 && lot.every((p, i) => lot.slice(i + 1).every(q => metres(p.at, q.at) >= HUNT.medallions.apart));
 function draws(but = []) { let lot; do lot = Array.from({ length: HUNT.medallions.many }, () => POOL[Math.floor(rnd.lay() * POOL.length)]); while (!fair(lot) || lot.some(p => but.includes(p))); return lot; }       // whole lots until one is right, so that every right lot is as likely as any other
-function deal(but) { found = 0; const lot = draws(but); while (tokens.length < lot.length) tokens.push(mint()); lot.forEach((p, i) => { put(tokens[i], p); scene.add(tokens[i].all); }); note({ laid: lot.map(p => `${p.room}: ${p.name}`) }); return lot; }
+function deal(but) { found = 0; count(); const lot = draws(but); while (tokens.length < lot.length) tokens.push(mint()); lot.forEach((p, i) => { put(tokens[i], p); scene.add(tokens[i].all); }); note({ laid: lot.map(p => `${p.room}: ${p.name}`) }); return lot; }
 
 const flat2 = p => Math.hypot(p.at[0] - me.x, p.at[1] - me.y), level = p => me.area === p.area && Math.abs(me.z - p.from[2]) < 1;       // metres over the floor to it; is one on its floor at all?
 const lying = () => tokens.filter(t => t.place && !t.taken);
@@ -571,22 +604,108 @@ function shine(now) {
 const SPARK = .62;                                          // the glint at its strongest, of full white
 let patience = 0;
 function search(dt) { if ((patience -= dt) > 0) return; for (const t of lying()) if (level(t.place) && flat2(t.place) <= HUNT.medallions.take) { patience = .15; if (open(t.place)) { pick(t); return; } } }
-// The one roll of a pickup is an ordinary roll: within 120 s of a manifestation, 20 s of a scare, or while something is there, there is none. The third medallion rolls nothing: it is day
+// The one roll of a pickup is an ordinary roll: within 120 s of a manifestation, 20 s of a scare, or while something is there, there is none. The third medallion rolls nothing: once it has been looked at it is day
 function pick(t) {
-  t.taken = true; t.fade = 1; t.body.visible = false; found++; note({ took: t.place.name, room: t.place.room, found }); if (found >= HUNT.medallions.many) { win(); return null; }
+  t.taken = true; t.fade = 1; t.body.visible = false; found++; note({ took: t.place.name, room: t.place.room, found }); count(); show();
+  if (found >= HUNT.medallions.many) { night.dawn = true; sought = null; if (ghost?.go === null && ['watcher', 'dark'].includes(ghost.kind)) ghost.left ??= ghost.t; return null; }       // what stands there goes away
   return roll('medallion');
 }
 // a click or a tap at a point of the page, the trigger where one looks: what lies there, within reach, is taken. true: it was
 function touch(px, py) {
-  if (night.phase !== 'night' || V.busy) return false; const vr = renderer.xr.isPresenting, from = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), way = vr || px === undefined ? new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld) : new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(camera).sub(from).normalize();
+  if (night.phase !== 'night' || V.busy || night.dawn) return false; const vr = renderer.xr.isPresenting, from = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), way = vr || px === undefined ? new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld) : new THREE.Vector3(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, .5).unproject(camera).sub(from).normalize();
   let best = null, off = Math.cos((vr ? 20 : 6) * Math.PI / 180); for (const t of lying()) { if (!level(t.place) || flat2(t.place) > HUNT.medallions.reach) continue; const [x, y, z] = t.place.at, k = at3.set(x, z, -y).sub(from).normalize().dot(way); if (k > off && open(t.place)) { best = t; off = k; } }
   if (best) pick(best); return !!best;
+}
+
+// ---------------------------------------------------------------- the sight of one taken, and how many are in hand
+
+// The same medallion, larger, held up before the eyes; it stops nothing, and nothing is said. It has its own light and not the night's, and is pressed to the front of the depth, so that no wall
+// one stands against cuts through it. It is a thing of the scene like any other: so it comes to both eyes of a headset, and into the picture the apparitions are laid over, without a stroke of its own. The ribbon fades out upwards, for nobody holds it
+const THERE = { value: 0 }, before3 = 'gl_Position.z = .01 * gl_Position.z - .99 * gl_Position.w;', held = (fragment, side, there) => new THREE.ShaderMaterial({ transparent: true, side, uniforms: { there: THERE }, vertexShader: swap(tokenVertex, '#include <project_vertex>', `#include <project_vertex>\n${before3}`), fragmentShader: 'uniform float there;\n' + fragment.replace(/, 1\.\); }$/, `, ${there}); }`) });
+const sight = new THREE.Group(), sightBody = strike(held(brassFragment, THREE.FrontSide, 'there'), held(clothFragment, THREE.DoubleSide, 'there * smoothstep(.0900, .068, q.y)')), shown = { on: false, t: 0, size: 0 }; sight.add(sightBody); sightBody.position.y = -.031; sightBody.traverse(o => { o.renderOrder = 1650; o.frustumCulled = false; });       // its middle, ribbon and all, is where one looks
+function show() { Object.assign(shown, { on: true, t: 0 }); rig.add(sight); hold(1); }
+function hold(k) {                                          // k: how much of the way to where the eyes are now. On the page all of it; in a headset it comes along softly, for a thing nailed to the head is unpleasant there
+  const S = HUNT.shown, at = shown.t / S.seconds; at3.set(0, 0, -S.ahead).applyQuaternion(camera.quaternion).add(camera.position); sight.position.lerp(at3, k); sight.quaternion.slerp(camera.quaternion, k);
+  THERE.value = ease(shown.t, 0, S.rise) * (1 - ease(shown.t, S.seconds - S.gone, S.seconds)); sight.scale.setScalar(S.size * (.92 + .08 * ease(shown.t, 0, S.rise))); sightBody.rotation.y = V.CALM ? -.2 : mix(-.75, .55, at);       // it turns by 75 degrees, slowly, and the light goes over the rose
+}
+function present(dt) { shown.t += dt; if (shown.t < HUNT.shown.seconds) { hold(renderer.xr.isPresenting ? 1 - Math.exp(-dt * 9) : 1); return; } away(); if (night.dawn) win(); }
+function away() { shown.on = false; THERE.value = 0; sight.removeFromParent(); }
+// a line in the menu, and in the headset a small plate over its panel. Neither can be chosen
+const tally = Object.assign(document.createElement('p'), { id: 'tally' }), plaque = new THREE.Mesh(new THREE.PlaneGeometry(.52, .52 * 150 / 1024), V.graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 150 })), transparent: true, depthTest: false, depthWrite: false }))); plaque.material.map.colorSpace = THREE.SRGBColorSpace; plaque.renderOrder = 1701; plaque.frustumCulled = false; plaque.position.set(0, .52 * (269 + 10 + 75) / 1024, 0);       // 269: half the height of the panel with two rows, in its own points
+function count() {
+  tally.textContent = `Medallions ${found} of ${HUNT.medallions.many}`; const c = plaque.material.map.image.getContext('2d'); c.clearRect(0, 0, 1024, 150); c.fillStyle = '#0c1113e8'; c.beginPath(); c.roundRect(0, 0, 1024, 150, 24); c.fill(); c.fillStyle = '#d9d3c6'; c.textBaseline = 'middle'; c.font = '84px Georgia, serif'; c.fillText(tally.textContent, 84, 80); plaque.material.map.needsUpdate = true;
+}
+
+// ---------------------------------------------------------------- the sounds (HUNT.md section 7)
+
+// Fetched as the night begins, let go as it ends, and never put among the museum's own: by day the page knows of none of them. Everything goes through the museum's one volume, so Sound off silences it all
+const tapes = {}, ringing = new Set(), TAPES = [...Object.values(HUNT.sounds).map(s => s.file), ...Object.values(HUNT.events.list).flatMap(e => e.files ?? [])]; let reel = 0;
+function wind() {
+  const { ctx } = V.sound, run = ++reel; if (!ctx) return;
+  for (const name of TAPES) fetch(`audio/${name}.mp3`).then(r => { if (!r.ok) throw new Error(`${r.status} ${r.statusText}`); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).then(b => { if (run === reel) tapes[name] = b; }).catch(e => console.warn(name, e));
+}
+function unwind() { reel++; for (const name in tapes) delete tapes[name]; }
+// at: where in the house, or null for no place at all; of: the apparition it belongs to and goes along with. null: there is no sound here, or the file has not come yet. The last: into what; the tests have it reckoned beside the clock
+function sing(name, { gain, at = null, ref = 1, roll = 1, cut = 0, of = null }, { ctx, master } = V.sound) {
+  const buffer = tapes[name]; if (!ctx || !buffer) return null;
+  const source = new AudioBufferSourceNode(ctx, { buffer }), level = new GainNode(ctx, { gain }), v = { name, source, level, of, at: null, gain, seconds: buffer.duration, began: ctx.currentTime }; let end = source.connect(level);
+  if (cut) end = end.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: cut })); if (at) { v.at = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: ref, rolloffFactor: roll }); lead(v, ...at); end = end.connect(v.at); }
+  end.connect(master); source.onended = () => { end.disconnect(); ringing.delete(v); }; source.start(); ringing.add(v); return v;
+}
+function lead(v, x, y, z) { v.at.positionX.value = x; v.at.positionY.value = z; v.at.positionZ.value = -y; }
+function silence(v, seconds = .3) { if (v.ending) return; v.ending = true; const t = V.sound.ctx.currentTime; v.level.gain.setValueAtTime(v.level.gain.value, t); v.level.gain.linearRampToValueAtTime(0, t + seconds); v.source.stop(t + seconds + .02); }
+// the three, at the figure
+function utter(name, g) { const S = HUNT.sounds[name], P = root(g, g.t); const v = sing(S.file, { gain: S.gain, ref: S.ref, at: [P.x, P.y, P.z + S.up], of: g }); note({ uttered: name, kind: g.kind, t: g.t, away: Math.hypot(me.x - P.x, me.y - P.y), played: !!v }); return v; }
+// they go where it goes. The moan runs on into the black, and there the visitor is carried off from under it: it stays at the ears. Whatever else has lost its figure - it was driven off, or left behind a door - breaks off
+function follow() {
+  for (const v of ringing) {
+    if (!v.of) continue; if (v.of === ghost && !(ghost.kind === 'watcher' && ghost.left !== null)) { const P = root(ghost, ghost.t); lead(v, P.x, P.y, P.z + HUNT.sounds.gasp.up); }
+    else if (night.phase === 'black' && v.of.held) lead(v, me.x, me.y, headUp()); else silence(v, .15);
+  }
+}
+
+// ---------------------------------------------------------------- the quiet ones, and their dice
+
+let heard = null, lastHeard = null;                         // the one that sounds now: its name, the seconds it still has, its voice; and the name of the last, which is not called twice running
+const above = () => me.area === 'house' && me.z < 1.6;      // is there a floor above?
+// why there is none to be now; null: there may be one
+const unfit = () => night.phase !== 'night' ? night.phase : night.quiet < HUNT.events.first ? 'too early' : night.dawn ? 'the third medallion' : !V.sound.on ? 'sound off' : !choices.hidden || V.panel.visible ? 'menu' : V.photo.open ? 'photograph' : ghost ? 'something is there' : night.scare > 0 ? 'after a scare' : V.busy ? 'between two areas' : heard ? 'one at a time' : null;
+function quietly(dt) {                                      // the clock of them: it goes from the night's first second to its last, whatever else is going on. What it threw, if it threw
+  if (heard && (heard.left -= dt) <= 0) { if (heard.name === 'radio') hushRadio(); heard = null; } if (heard && (ghost || night.phase !== 'night')) breakOff();
+  const { every } = HUNT.events, was = Math.floor(night.quiet / every + 1e-9); night.quiet += dt; return Math.floor(night.quiet / every + 1e-9) > was ? chance() : null;
+}
+function breakOff(seconds = .4) { if (!heard) return; if (heard.name === 'radio') hushRadio(seconds); else if (heard.voice) silence(heard.voice, seconds); heard = null; }
+function chance() {
+  const E = HUNT.events, why = unfit(); if (why) { note({ event: null, why }); return { event: null, why, second: night.quiet }; }
+  const first = hear(), won = first < E.odds[me.area]; if (!won) { note({ event: null, first }); return { event: null, first, won, second: night.quiet }; }
+  const may = Object.entries(E.list).filter(([name, e]) => e[me.area] > 0 && name !== lastHeard && (!e.above || above()) && (!e.within || Math.hypot(me.x - RADIO[0], me.y - RADIO[1], me.z - RADIO[2]) <= e.within)); let d = hear() * may.reduce((s, [, e]) => s + e[me.area], 0);
+  const name = (may.find(([, e]) => (d -= e[me.area]) < 0) ?? may.at(-1))[0]; return { ...occur(name), first, won, second: night.quiet };
+}
+const RADIO = [-7.589, -3.997, .849];                       // where it stands: RADIO_AT in app.js
+// A place for it, 3 to 8 m off: in another room, or with something between, wherever the house or the yard has such a place; else anywhere so far away. overhead: on the floor above
+function somewhere(overhead) {
+  const E = HUNT.events, { nav } = areas[me.area], e = eyes(), rooms = me.area === 'outside' ? null : HUNT.rooms[overhead || me.z > 1.6 ? 'first' : 'ground'], here = where().room; let spare = null;
+  for (let i = 0; i < 300; i++) {                           // from the far corner of the living room only one throw in forty falls into another room
+    const a = rnd.hear() * 2 * Math.PI, far = mix(E.from, E.to, rnd.hear()), x = me.x + Math.cos(a) * far, y = me.y + Math.sin(a) * far, room = rooms && within(rooms, x, y); if (rooms && !room) continue;
+    if (overhead) return { x, y, z: 2.26, far, room, beyond: true }; const p = { x, y, z: me.z, far, room, beyond: rooms ? room !== here : !straight(nav, e, x, y, me.z) }; if (p.beyond) return p; spare ??= p;
+  }
+  return overhead ? null : spare ?? { x: me.x + E.from, y: me.y, z: me.z, far: E.from, room: null, beyond: false };
+}
+// that file at that place, as loud as the table has it; on the floor above the boards have muffled it already
+const cast = (e, file, { x, y, z, beyond }, into) => { const E = HUNT.events, wall = beyond && !e.above; return sing(file, { gain: e.gain * (wall ? E.wall.gain : 1), cut: wall ? E.wall.cut : 0, ref: E.from, roll: E.roll, at: [x, y, z + (e.up ?? 0)] }, into); };
+function occur(name) {                                      // that one, now, whatever the dice and the bars say. Another that still sounds gives way
+  const E = HUNT.events, e = E.list[name]; if (!e) throw new Error(`no such event: ${name}`); if (night.phase !== 'night') return { event: null, why: night.phase }; breakOff(.1); let o;
+  if (!e.files) { const seconds = mix(...e.seconds, rnd.hear()); radio(seconds); heard = { name, left: seconds + HUNT.radio.swell, voice: null }; o = { event: name, seconds, x: RADIO[0], y: RADIO[1], z: RADIO[2], away: Math.hypot(me.x - RADIO[0], me.y - RADIO[1]), played: V.radio.on }; }
+  else {
+    const p = e.above && !above() ? null : somewhere(e.above); if (!p) return { event: null, why: 'no floor above' }; const file = e.files[Math.floor(rnd.hear() * e.files.length)], voice = cast(e, file, p), seconds = voice?.seconds ?? 0; if (voice) heard = { name, left: seconds, voice }; o = { event: name, file, seconds, x: p.x, y: p.y, z: p.z + (e.up ?? 0), away: p.far, room: p.room, beyond: p.beyond, played: !!voice };
+  }
+  lastHeard = name; note(o); return o;
 }
 
 // ---------------------------------------------------------------- the radio, as one of the night's incidents
 
 let faint = 0;                                              // seconds it still plays by itself
-// PASS 3: the dice that call this. Very faintly, for so many seconds: the waltzes, from the set in the living room. Sound off silences it like everything else
+// Very faintly, for so many seconds: the waltzes, from the set in the living room. Sound off silences it like everything else
 function radio(seconds = 8) { if (night.phase !== 'night' || !(seconds > 0)) return false; faint = seconds; V.tune(true, 0, HUNT.radio.loud, HUNT.radio.swell); note({ radio: seconds }); return true; }
 function hushRadio(swell = HUNT.radio.swell) { faint = 0; if (V.radio.on) V.tune(false, 0, 0, swell); }
 
@@ -594,7 +713,7 @@ function hushRadio(swell = HUNT.radio.swell) { faint = 0; if (V.radio.on) V.tune
 
 function carry(dt) {
   if (!night.black) {
-    // PASS 3: the small sad melody begins here, and HUNT.attack.black becomes as long as it lasts (8 to 12 s). Until then the black is silent: outside no step and no clock is heard
+    const { file, gain } = HUNT.sounds.melody; note({ uttered: 'melody', played: !!sing(file, { gain }) });      // the small sad air begins with the black, and the black holds as long as it lasts. Nothing else is heard in it, for outside there is no step and no clock
     if (files.outside.root) toHill(); else V.load('outside').then(toHill, e => { console.error(e); V.put('house', V.doors[1].at); night.placed = true; });       // not there yet: the bar shows on the black. If it cannot be had, one wakes in the entry
   }
   night.black += dt; if (night.black >= HUNT.attack.black && night.placed) Object.assign(night, { phase: 'back', back: 0, placed: false });
@@ -629,8 +748,8 @@ function goOn() {
 // every shader once, under the card, so that nothing stumbles when the first of them comes: a picture of each kind, painted over in the same breath
 let cold = true;
 function warm() {
-  if (!cold) return; cold = false; const e = eyes(), was = ghost, shown = tokens.map(t => t.all.visible); for (const kind of ['smear', 'watcher']) { ghost = { kind, t: 1, go: null, flare: null, left: null, born: 0, at: { x: e.x + 1, y: e.y, z: me.z }, way: [{ x: e.x + 1, y: e.y, z: me.z, body: 0, hem: 0, eye: e }] }; draw(); }
-  ghost = was; sees({ x: e.x + 1, y: e.y, z: me.z }); const t = tokens[0]; if (t) { const p = t.all.position.clone(); t.all.position.set(0, 0, -1).applyMatrix4(camera.matrixWorld); t.all.visible = t.spark.visible = true; renderer.render(scene, camera); t.all.position.copy(p); t.all.visible = shown[0]; } renderer.render(scene, camera);
+  if (!cold) return; cold = false; const e = eyes(), was = ghost, lit = tokens.map(t => t.all.visible); for (const kind of ['smear', 'watcher']) { ghost = { kind, t: 1, go: null, flare: null, left: null, born: 0, at: { x: e.x + 1, y: e.y, z: me.z }, way: [{ x: e.x + 1, y: e.y, z: me.z, body: 0, hem: 0, eye: e }] }; draw(); }
+  ghost = was; sees({ x: e.x + 1, y: e.y, z: me.z }); const t = tokens[0]; THERE.value = .01; sight.position.set(0, 0, -.5).applyQuaternion(camera.quaternion).add(camera.position); sight.scale.setScalar(1); rig.add(sight); if (t) { const p = t.all.position.clone(); t.all.position.set(0, 0, -1).applyMatrix4(camera.matrixWorld); t.all.visible = t.spark.visible = true; renderer.render(scene, camera); t.all.position.copy(p); t.all.visible = lit[0]; } away(); renderer.render(scene, camera);
 }
 
 // ---------------------------------------------------------------- the beginning and the end
@@ -640,22 +759,22 @@ const choices = document.getElementById('choices'), way = element('button', { ty
 const ROWS = [['sound', 'Sound', () => V.hush()], ['endnight', 'End the night', () => end()]];       // all there is on the headset's panel
 
 // the night, where the visitor stands: a new game
-export function begin({ seed, card: shown = true } = {}) {
+export function begin({ seed, card: first = true } = {}) {
   if (guest.asleep || !V.walking) return false; reseed(seed); V.shutMenu(false); V.panel_(false); if (V.radio.on) V.tune(false);
-  Object.assign(guest, { asleep: true, step, draw, touch, end, goOn, choices: ROWS }); document.body.classList.add('haunted'); choices.append(way); V.wear('night'); mood.t = .9999;       // no dusk: the next picture is night
-  Object.assign(night, { phase: 'night', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false }); ghost = sought = null; black = 0; log.length = 0; Object.assign(spot, { room: roomAt(me.area, me.x, me.y, me.z), area: me.area }); last = performance.now(); stood = 0;
-  deal(); V.lay(); V.seek(); V.label(); if (shown) openCard(); else warm(); return true;
+  Object.assign(guest, { asleep: true, step, draw, touch, end, goOn, choices: ROWS }); document.body.classList.add('haunted'); choices.prepend(tally); choices.append(way); V.panel.add(plaque); wind(); V.wear('night'); mood.t = .9999;       // no dusk: the next picture is night
+  Object.assign(night, { phase: 'night', rest: 0, scare: 0, linger: 0, black: 0, back: 0, placed: false, quiet: 0, dawn: false }); ghost = sought = heard = lastHeard = null; black = 0; log.length = 0; Object.assign(spot, { room: roomAt(me.area, me.x, me.y, me.z), area: me.area }); last = performance.now(); stood = 0;
+  deal(); V.lay(); V.seek(); V.label(); if (first) openCard(); else warm(); return true;
 }
 // day again where one stands, and all of this gone at once: what is there, what lies hidden, the card, the faint radio. The look alone takes the museum's own 0.8 s, for full daylight in one picture would be a blow to the eyes
 function leave(phase) {
   if (!guest.asleep) return; if (night.phase === 'black' && !night.placed && files.outside.root) toHill(); if (ghost?.held || night.phase === 'black' || night.phase === 'back') V.busy = false;
-  ghost = sought = null; black = 0; night.phase = phase; note({ [phase]: true }); setLamp(1); hushRadio(.25); for (const t of tokens) { t.place = null; t.all.removeFromParent(); }
-  Object.assign(guest, { asleep: false, step: null, draw: null, still: null, touch: null, end: null, goOn: null }); V.shutMenu(); V.panel_(false); guest.choices = null; way.remove(); sign.removeFromParent(); if (card.open) card.close(); document.body.classList.remove('haunted');
+  ghost = sought = heard = null; black = 0; night.phase = phase; night.dawn = false; note({ [phase]: true }); setLamp(1); hushRadio(.25); for (const v of ringing) silence(v, .25); unwind(); away(); for (const t of tokens) { t.place = null; t.all.removeFromParent(); }
+  Object.assign(guest, { asleep: false, step: null, draw: null, still: null, touch: null, end: null, goOn: null }); V.shutMenu(); V.panel_(false); guest.choices = null; way.remove(); tally.remove(); plaque.removeFromParent(); sign.removeFromParent(); if (card.open) card.close(); document.body.classList.remove('haunted');
   for (const t of [house, asked, told, ...Object.values(rt), ...prints]) t.dispose(); shape.w = 0;       // pictures as large as the screen, and by day nobody needs them; three.js makes them anew for the next night
   V.wear('day'); V.lay(); V.seek(); V.label(); if (!renderer.xr.isPresenting && !document.activeElement?.closest('dialog')) renderer.domElement.focus();
 }
-const end = () => leave('off');                             // Shift+H, or the menu's row
-const win = () => leave('won');                             // the third medallion: nothing more is rolled, nothing waits
+const end = () => leave(night.dawn ? 'won' : 'off');       // Shift+H, or the menu's row; with the third in hand it is won all the same
+const win = () => leave('won');                             // the third medallion, once it has been looked at: nothing more is rolled, nothing waits
 
 // ---------------------------------------------------------------- for test/hunt.mjs and for trying things out: venset.hunt in the console. Nobody is told of it in the house
 
@@ -674,7 +793,7 @@ function force(kind) {                                      // now, whatever the
 const active = () => { const g = ghost; if (!g) return null; const P = g.kind === 'smear' ? g.at : root(g, g.t), e = eyes(); return { kind: g.kind, t: g.t, go: g.go, flare: g.flare, left: g.left, held: g.held, room: g.room, tier: g.tier, first: g.far, x: P.x, y: P.y, z: P.z, yaw: P.yaw, away: Math.hypot(e.x - P.x, e.y - P.y), light: g.kind === 'smear' ? null : light(g, g.t) }; };
 const told_ = t => ({ name: t.place.name, room: t.place.room, area: t.place.area, at: t.place.at, from: t.place.from, taken: t.taken });
 V.hunt = {
-  HUNT, HOUSE, TREAT, N, POOL, night, log, CARD, begin, force, roll, toss, where, win, end, go, roomAt, root, sees, glimpse, glint, radio, tokens, fair, GONE, SHOCK, QUICK, LUNGE, RUSH, PASS, SPARK,
+  HUNT, HOUSE, TREAT, N, POOL, night, log, CARD, begin, force, roll, toss, where, win, end, go, roomAt, root, sees, glimpse, glint, radio, tokens, fair, GONE, SHOCK, QUICK, LUNGE, RUSH, PASS, SPARK, tapes, TAPES, ringing, shown, sight, plaque, unfit, somewhere, sing, cast, show,
   get seed() { return rnd.seed; }, get active() { return active(); }, get sought() { return sought?.kind ?? null; }, get black() { return black; }, get faint() { return faint; },
   // the medallions: the three places of this game; how many are in hand; the nearest that still lies in this part, with its metres; take: that one, or by its number; place: three others, from a number; draws: a lot on paper only
   get places() { return tokens.filter(t => t.place).map(told_); }, get found() { return found; },
@@ -682,6 +801,8 @@ V.hunt = {
   take(i) { if (night.phase !== 'night') return null; const t = i === undefined ? lying().sort((a, b) => (a.place.area !== me.area) - (b.place.area !== me.area) || flat2(a.place) - flat2(b.place))[0] : tokens[i]; if (!t || t.taken) return null; const { name } = t.place; return { took: name, roll: pick(t), found }; },
   place(seed) { if (night.phase === 'off' || night.phase === 'won') return null; rnd.lay = dice(seed); return deal().map(p => p.name); }, draws(seed, n = 1) { const was = rnd.lay; rnd.lay = dice(seed); const all = Array.from({ length: n }, () => draws().map(p => POOL.indexOf(p))); rnd.lay = was; return all; },
   lay(i, name, room) { put(tokens[i], POOL.find(p => p.name === name && (!room || p.room === room))); shine(performance.now()); return told_(tokens[i]); },       // that one there, for the proofs and the pictures
+  // the quiet sounds. event: that one, at once, whatever else is; events: lets their clock run on by so many seconds, with the dice told beforehand, and says what it threw; sounding: the one that is heard now
+  event: occur, events(seconds, ...dice) { rnd.foretold = dice; const all = []; for (let s = seconds; s > 1e-9; s -= .25) { const r = quietly(Math.min(.25, s)); if (r) all.push(r); } rnd.foretold = []; return all; }, get sounding() { return heard && { name: heard.name, left: heard.left }; },
   cooldown(s = 0) { night.rest = s; }, clear() { ghost = sought = null; }, told(...values) { rnd.told = values; }, pass(seconds) { for (let s = seconds; s > 0; s -= 1) if (night.phase === 'night') time(Math.min(1, s)); },
   // holds the living manifestation at a second of its life; the same second is the same picture. null lets it live on. come: when it is to begin to come, or the frightened one to flare
   still(t, come = null) { const g = ghost; if (!g) return null; if (t === null) { g.still = false; return active(); } const { x, y, z, body } = g.way[0]; Object.assign(g, { still: true, t: 0, go: null, flare: null, left: null, rushed: false, turn: 0, at: { x, y, z }, way: [{ x, y, z, body, hem: body, eye: eyes() }] }); if (come !== null) { live(g, Math.min(t, come)); if (t >= come) g[g.kind === 'frightened' ? 'flare' : 'go'] = come; } live(g, t); g.t = t; return active(); },

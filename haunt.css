@@ -1,6 +1,7 @@
-/* the haunted night over the museum's page (haunt.js, HUNT.md): the menu keeps Sound and gains one row, and the card that lies over the dark house as it begins */
+/* the haunted night over the museum's page (haunt.js, HUNT.md): the menu keeps Sound and gains one row and a line that says how many are in hand, and the card that lies over the dark house as it begins */
 .haunted #night, .haunted #old, .haunted #family { display: none; }
 #choices #endnight kbd { white-space: nowrap; }
+#tally { margin: 0; padding: .5em .95em .45em; border-radius: 3px; background: #111814b3; color: #d9d3c6; font-size: .95rem; line-height: 1.35; }
 #card { width: min(34rem, 88vw); max-height: 92vh; overflow: auto; padding: 1.9rem 2.1rem 1.6rem; border: 1px solid #f4efe633; border-radius: 4px; background: #0c1113e8; color: #d9d3c6; line-height: 1.6; }
 #card::backdrop { background: #0000004d; }
 #card p { margin: 0 0 1.1rem; }

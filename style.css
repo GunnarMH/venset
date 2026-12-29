@@ -22,7 +22,6 @@ progress { width: 15rem; max-width: 45vw; height: 4px; appearance: none; border:
 progress::-webkit-progress-bar { background: #ffffff33; }
 progress::-webkit-progress-value { background: var(--ink); }
 progress::-moz-progress-bar { background: var(--ink); }
-#more { margin: .5rem 0 0; font-size: .95rem; } #more a { color: inherit; opacity: .8; text-underline-offset: .2em; } #more a:hover { opacity: 1; }
 #progress.failed { color: #ffb9a8; } #progress.failed progress, #progress.done progress { display: none; }
 /* shows by itself after four seconds unless app.js has taken it away */
 #asleep { max-width: 40em; margin: .6rem 0 0; opacity: 0; animation: wake 0s 4s forwards; }
@@ -78,8 +77,9 @@ progress::-moz-progress-bar { background: var(--ink); }
 .walking #station:not([hidden]), .walking #volume:not([hidden]), .walking #sidequest:not([hidden]) { display: block; }
 #volume { bottom: 150px; width: 56px; height: 56px; }
 #station { bottom: 216px; width: 56px; height: 56px; }
-/* before one of the six things that hold a side quest: a small button with a five-pointed star */
+/* before a thing that holds a side quest: a star, on the round button when that is the nearer, or on a small button of its own when another thing stands nearer still */
 #sidequest { bottom: 282px; width: 56px; height: 56px; font-size: 26px; }
+.find#shutter::before { inset: 16px; border: 0; border-radius: 0; background: #fff2d6; box-shadow: none; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
 
 /* the family tree, the library and a side quest, each a page over the whole house */
 #treebox, #bookbox, #questbox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #efe3c8; }

@@ -413,9 +413,9 @@ function hangPhotographs({ photographs }) {
   }
 }
 
-// the nearest mark within a metre that one could step onto from here: a wall between keeps it silent
+// the nearest mark within nine tenths of a metre that one could step onto from here: a wall between keeps it silent
 function seek() {
-  let near = null, best = 1; const awake = walking && !guest.asleep;
+  let near = null, best = .9; const awake = walking && !guest.asleep;
   if (awake) for (const s of photo.spots) {
     const far = Math.hypot(s.x - me.x, s.y - me.y); if (s.area !== me.area || far > best || Math.abs(me.z - s.z) > .7 || !files[s.floor].root) continue;
     const p = { ...me }; areas[s.area].nav.walk(p, s.at.x - p.x, s.at.y - p.y); if (Math.hypot(p.x - s.at.x, p.y - s.at.y) < .35) { near = s; best = far; }
@@ -467,20 +467,35 @@ async function leave() {
   await dissolve(0, .4); if (run === photo.run) { shut = true; close(); }
 }
 function close() { photo.run++; photo.open = photo.spot = null; photo.full = photo.going = false; photo.glide = 0; for (const s of shells) { s.visible = false; s.material.uniforms.a.value = 0; } if (files.ground.root) { shown = []; show(me); lay(); } busy = false; label(); }
-function toggle() { if (busy || !walking) return; if (guest.asleep) guest.touch(); else if (photo.open) leave(); else if (photo.near) enter(photo.near, photo.near.pictures[0]); else if (book.near) openBook(book.at < 0 ? 0 : book.at); else if (quest.near) openQuest(quest.near.no - 1); else if (radio.near) tune(); else if (BACK_DOOR.near) fallNight(); }
+// What the round button offers: the nearest of the things one can stand at (a photograph's ring, a shelf, a thing holding a side quest); failing those, the radio or the back door.
+// The button wears that thing's sign, and Space or a click does it. In the headset only the ring, the radio and the door are offered.
+function offerNow(inVR = renderer.xr.isPresenting) {
+  const s = photo.spot ?? photo.near, c = [];
+  if (s) c.push(['photo', Math.hypot(s.x - me.x, s.y - me.y)]);
+  if (!inVR) { if (book.near) c.push(['book', Math.hypot(book.near.x - me.x, book.near.y - me.y)]); if (quest.near) c.push(['quest', Math.hypot(quest.near.x - me.x, quest.near.y - me.y)]); }
+  if (c.length) return c.sort((a, b) => a[1] - b[1])[0][0];
+  if (radio.near) return 'radio'; if (BACK_DOOR.near) return 'door'; return null;
+}
+function toggle() {
+  if (busy || !walking) return;
+  if (guest.asleep) { guest.touch(); return; }
+  if (photo.open) { leave(); return; }
+  switch (offerNow()) { case 'photo': enter(photo.near, photo.near.pictures[0]); break; case 'book': openBook(book.at < 0 ? 0 : book.at); break; case 'quest': openQuest(quest.near.no - 1); break; case 'radio': tune(); break; case 'door': fallNight(); }
+}
 function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1)) return; const all = photo.spot.pictures; enter(photo.spot, all[(all.indexOf(photo.open) + 1) % all.length]); }
 
 // At a mark the round button is the whole prompt, on the page and on the headset's plate; words come only inside a photograph. By the radio, where no ring is near, it carries a loudspeaker; at the back door it is the ring's own sign
 let labelled = '';
 function label() {
-  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, shelf = !p && !s && !inVR && !!book.near, find = !p && !inVR && !!quest.near, set = !s && !shelf && radio.near, gate = !p && !s && BACK_DOOR.near,
+  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, offer = p ? 'photo' : offerNow(), shelf = offer === 'book', find = offer === 'quest', set = offer === 'radio', gate = offer === 'door',
     next = (book.at + 1) % BOOKS, now = `${p?.id} ${s?.id} ${set} ${shelf} ${find} ${quest.near?.no ?? 0} ${gate} ${book.at} ${radio.on} ${radio.station} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
   const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
-  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s && !set && !shelf && !gate || inVR; $('shutter').classList.toggle('radio', set); $('shutter').classList.toggle('book', shelf); $('shutter').classList.toggle('on', set && radio.on); $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
+  document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !s && !find && !set && !shelf && !gate || inVR; $('shutter').classList.toggle('radio', set); $('shutter').classList.toggle('book', shelf); $('shutter').classList.toggle('find', find); $('shutter').classList.toggle('on', set && radio.on); $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
   $('station').hidden = !radio.near || !radio.on || inVR || !!p || !!s; $('station').textContent = radio.station + 1; $('station').setAttribute('aria-label', `Next station: ${RADIO[(radio.station + 1) % RADIO.length].name}`);
   $('volume').hidden = !book.near || inVR || !!p || !!s; $('volume').textContent = next + 1; $('volume').setAttribute('aria-label', `Open volume ${next + 1}: ${BOOK_NAMES[next]}`);
-  $('sidequest').hidden = !find || inVR || !!p; $('sidequest').setAttribute('aria-label', `Open the side quest: ${quest.near?.name ?? ''}`);
-  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : shelf ? 'Open the library' : set ? `Turn the radio ${radio.on ? 'off' : 'on'}` : gate ? 'The back door' : `The photograph taken here: ${s?.pictures[0].place}`);
+  const star = !p && !inVR && !!quest.near && offer !== 'quest';       // a side quest within reach while something else stands nearer: its own small button
+  $('sidequest').hidden = !star; $('sidequest').setAttribute('aria-label', `Open the side quest: ${star ? quest.near.name : ''}`);
+  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : shelf ? 'Open the library' : find ? `Open the side quest: ${quest.near.name}` : set ? `Turn the radio ${radio.on ? 'off' : 'on'}` : gate ? 'The back door' : `The photograph taken here: ${s?.pictures[0].place}`);
   if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
   plate.visible = inVR && (!!s || set || gate) && !panel.visible; if (!plate.visible) return;
   const c = plate.material.map.image.getContext('2d'), words = []; c.clearRect(0, 0, 1024, 256);
@@ -612,8 +627,7 @@ function openQuest(n) {
   else questPage.contentWindow.postMessage({ quest: n }, '*');
   questBox.showModal(); label();
 }
-$('sidequest').addEventListener('click', () => { if (quest.near) openQuest(quest.near.no - 1); });
-$('questback').addEventListener('click', () => { questBox.close(); if (mouseHeld) lock(); });
+$('sidequest').addEventListener('click', () => { if (quest.near) openQuest(quest.near.no - 1); }); $('questback').addEventListener('click', () => { questBox.close(); if (mouseHeld) lock(); });
 questBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
 addEventListener('message', e => {
   if (e.source !== questPage.contentWindow) return;
@@ -656,12 +670,12 @@ const book = { near: null, at: -1 };            // near: the shelf one stands by
 // The six things in the house that hold a side quest, at the middle of the object in the light model, in house metres; reach: how near a visitor must stand (SIDEQUESTS.md).
 // Where two stand close together, as the chest and the boat in the hall do, the nearer one is the one offered.
 const FINDS = [
-  { no: 1, name: 'The Tsar of Stamsund', x: -8.05, y: -1.13, z: .125, reach: 1.3 },          // living.Wall_clock, the living room
-  { no: 2, name: 'Ho Lette på Venset', x: .12, y: -3.88, z: 2.275, reach: 1.15 },            // landing.Dresser_top, the landing
-  { no: 3, name: 'Mathilde Dalager', x: -3.29, y: -3.82, z: -.055, reach: 1.15 },            // living.Photo_album, the living room
-  { no: 4, name: 'Sigurd Ingvard Grøtheim', x: .77, y: 1.12, z: .005, reach: 1.15 },         // hall.Chest, the hall
-  { no: 5, name: 'The Soviet prisoner', x: 2.16, y: -2.34, z: 2.195, reach: 1.15 },          // redbed.Tin, the red bedroom
-  { no: 6, name: 'Oluf and Fina', x: .83, y: .27, z: .005, reach: 1.15 },                    // hall.Boat_model, the hall
+  { no: 1, name: 'The Tsar of Stamsund', x: -8.05, y: -1.13, z: .125, reach: .9 },          // living.Wall_clock, the living room
+  { no: 2, name: 'Ho Lette på Venset', x: .12, y: -3.88, z: 2.275, reach: .9 },            // landing.Dresser_top, the landing
+  { no: 3, name: 'Mathilde Dalager', x: -3.29, y: -3.82, z: -.055, reach: 1.15 },          // living.Photo_album, the living room: the table before it keeps one 1.06 m off
+  { no: 4, name: 'Sigurd Ingvard Grøtheim', x: .77, y: 1.12, z: .005, reach: .9 },         // hall.Chest, the hall
+  { no: 5, name: 'The Soviet prisoner', x: 2.16, y: -2.34, z: 2.195, reach: .9 },          // redbed.Tin, the red bedroom
+  { no: 6, name: 'Oluf and Fina', x: .83, y: .27, z: .005, reach: .9 },                    // hall.Boat_model, the hall
 ];
 const quest = { near: null, at: -1 };           // near: the thing one stands before; at: the side quest last opened, -1 before any
 // The clock on the living-room wall: the middle of living.Wall_clock in the same file. Its sound goes round by the doorways (their middles, off the walking map), not through walls
