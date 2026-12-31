@@ -1,0 +1,17 @@
+# 05 · Barna. Radiomanus
+
+*Fra bind 05. Omtrent fem minutter.*
+
+Mellom 1913 og 1923 fødte Martha fem barn: Jenny, Sigurd, Gunvor, Tordis og Gunnar. Fire vokste opp. Gunvor, det tredje barnet, døde to år og åtte måneder gammel, i mars 1923. En liten sølvskje med navnet hennes på er den ene gjenstanden museet har som minnes henne.
+
+Jenny var eldst. Hun ble født 13. mai 1913, på Ibestad, før moren giftet seg med Trygve. Dåpen nevner Martha og en annen mann, Andreas Martin Hansen, ikke Trygve; det trekkes ingen slutning om adopsjon. Husstanden i 1920 fører Jenny opp som Trygves datter; dødsannonsen hans nevner henne blant barna hans; og konfirmasjonen i 1927 står på Venset under navnet Jenny Harr Hansen. Hun giftet seg med Olaf Sigurd Riise på Lurøy 20. september 1933, levde sitt voksne liv der, og døde 30. mars 1999. Slektslinjen oppgir 1996 som dødsår; registeret og dødsannonsen hennes sier 1999, og de skriftlige kildene foretrekkes. Dødsannonsen hennes nevner Tordis og Sigurd som søsken.
+
+Sigurd Meier ble født 26. april 1917, og døpt på Ibestad 2. juli. Han ble konfirmert i Valnesfjord i 1932, der faren var oppført som fisker. Han giftet seg med Synnøve og flyttet med tiden til Bodø, der han døde 4. april 2005. I familiehistorien er han den andre Sigurd, til forskjell fra farens bror, sjømannen Sigurd Ingvard Grøtheim.
+
+Gunvor ble født 10. juli 1920. Dåpen og folketellingen er enige om datoen; begravelsesprotokollen setter fødselen til 17. juli, og fører henne som død 8. mars 1923. Hun ble begravet fra Valnesfjord kirke 15. mars. Navnet på skjeen er nesten slitt bort.
+
+Tordis Marie ble født 5. desember 1921, hun som flyttet til Bodø og fikk hjemmet sitt der. Hun ble døpt i Valnesfjord 20. august 1922, og konfirmert der i 1936, der farens arbeid var oppført som smelting. Hun giftet seg med Thoralf Andreas Hansen 2. november 1946. Barna deres var Per, Kjell og Anne Karin. Som jente så hun huldra. I krigsårene vinket hun den tyske bilen videre mens en rømt sovjetisk fange kom seg til båten. Og hun tok vare på brevet og de altfor store klærne som farfaren, Tsaren på Stamsund, sendte henne. Hun døde i 2020, etter familiens minne. Sønnen Kjell var far til Gunnar Hansen.
+
+Gunnar, den yngste, ble født første juledag 1923. Navnet hans gikk en generasjon senere til søsteren Tordis' sønnesønn. Han ble døpt i Valnesfjord 24. februar 1924. Han ble konfirmert i 1938, der farens arbeid er oppgitt som smelting og gruvedrift, og arbeidet med veianlegg og i de store tunnelene. Olde prøvde å få ham fra å røyke ved å kjøpe den sterkeste tobakken til ham, Karva Blad. Han røykte den som en mestersjømann på første forsøk. Støvet derfra tok lungene hans: silikose, oksygen hjemme, og døden sekstitre år gammel 25. august 1987. Han la kabal hele sitt voksne liv, framfor alt på Venset, og når kortene falt dårlig, sa han: Nøst. Stokk og begynn på nytt.
+
+Ved folketellingen 1. desember 1920 besto husstanden av Trygve, Martha, Jenny, Sigurd og Gunvor. Tordis og Gunnar var ennå ikke kommet. Bygdeboken teller fire barn, de fire som vokste opp. Livene deres strålte ut fra huset: Lurøy i sør for Jenny, Bodø for Sigurd og Tordis, og nærdistriktet for Gunnar. Venset holdt et sommergrep om dem. Et avisfotografi fra april 1983 viser Tordis, Synnøve og Sigurd i en kaffepause, og bildeteksten forteller at de feiret påske på en hytte på Venset, et feriested, ikke det gamle våningshuset.

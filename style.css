@@ -10,12 +10,15 @@ h1 { margin: 0; font-size: clamp(3.2rem, 10vw, 6.5rem); font-weight: 400; line-h
 .sub { margin: .4rem 0 1.4rem; font-size: 1.35rem; }
 .keys { margin: 0 0 1.4rem; max-width: 40em; }
 .touch { display: none; }
-.go { display: flex; gap: .8rem; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 button { font: inherit; font-size: 1.15rem; padding: .7em 1.6em; border: 0; border-radius: 3px; color: #fff; background: var(--barn); cursor: pointer; transition: background .2s, opacity .2s; }
 button:hover:enabled { background: #c04436; }
 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 button:disabled { opacity: .45; cursor: default; }
 #vr { background: #3d5a63; }
+/* the other tongue, a plain link among the buttons */
+#tongue { min-height: 44px; padding: .4em .6em; background: none; color: var(--ink); font-size: 1rem; text-decoration: underline; text-underline-offset: .2em; }
+#tongue:hover:enabled { background: #11181473; }
 #vr:hover:enabled { background: #4c6f7a; }
 #progress { display: flex; align-items: center; gap: .8rem; margin-top: 1.2rem; min-height: 1.6rem; font-size: .95rem; }
 progress { width: 15rem; max-width: 45vw; height: 4px; appearance: none; border: 0; background: #ffffff33; }
@@ -43,7 +46,7 @@ progress::-moz-progress-bar { background: var(--ink); }
 #caption span { font-size: .95rem; }
 #caption small { margin-top: .25em; font-size: .85rem; opacity: .75; }
 
-/* the one menu, upper right: three short lines on dark glass, and beside them the three choices; what is on is paper */
+/* the one menu, upper right: three short lines on dark glass, and beside them the choices; what is on is paper */
 #menu { position: fixed; z-index: 1; right: max(28px, env(safe-area-inset-right)); top: max(3vh, env(safe-area-inset-top)); display: none; flex-direction: row-reverse; align-items: flex-start; gap: .5rem; }
 .walking #menu { display: flex; }
 #menu button { border: 1px solid #f4efe666; background: #111814b3; touch-action: manipulation; }
@@ -57,6 +60,7 @@ progress::-moz-progress-bar { background: var(--ink); }
 #choices button[aria-pressed=true] { border-color: #b89b62; color: #3a2618; background: #f3e8cd; }
 #choices kbd { padding: .05em .4em; border: 1px solid; border-radius: 3px; font: inherit; font-size: .8em; opacity: .7; }
 #choices kbd[hidden] { display: none; }
+body.freewalk #family, body.freewalk .keys.mouse:not(.free), body.freewalk .keys.touch:not(.free), body:not(.freewalk) .keys.free { display: none; }       /* the bare house has no family tree, and the start page tells of no museum (MODES.md) */
 
 /* the mark on the floor as a button, the whole prompt on every device; inside a photograph a cross to go back and, for fingers, an arrow to the next from the same spot */
 #shutter, #next { position: fixed; right: 40px; display: none; padding: 0; border-radius: 50%; border: 2px solid #f4efe6cc; background: #11181499; touch-action: manipulation; }
@@ -123,8 +127,8 @@ progress::-moz-progress-bar { background: var(--ink); }
 /* no room beside the open menu: the caption waits until it is shut; and none beside the three lines: the caption goes under them */
 @media (max-width: 960px) { body:has(#choices:not([hidden])) #caption { visibility: hidden; } }
 @media (max-width: 640px) { #caption { top: calc(max(3vh, env(safe-area-inset-top)) + 56px); } }
-/* a phone on its side: the arrow stands beside the round button, not above it, where the menu's four rows reach */
-@media (max-height: 480px) { #next { right: 140px; bottom: 62px; } #volume { right: 140px; bottom: 62px; } #station { right: 206px; bottom: 62px; } #second { right: 272px; bottom: 62px; } }
+/* a phone on its side: the arrow stands beside the round button, not above it, where the menu reaches, and the menu's rows stand two and two, or the fifth would lie over the round button */
+@media (max-height: 480px) { #choices:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; } #next { right: 140px; bottom: 62px; } #volume { right: 140px; bottom: 62px; } #station { right: 206px; bottom: 62px; } #second { right: 272px; bottom: 62px; } }
 /* a narrow phone: a warning goes above the stick and the button, not under them */
 @media (pointer: coarse) and (max-width: 700px) { #hint, #caption { width: max-content; box-sizing: border-box; } #hint { bottom: 172px; max-width: 86vw; } #loading { bottom: 300px; } }
 @media (prefers-reduced-motion: reduce) { #start, #hint { transition: none; } }

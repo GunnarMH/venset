@@ -1,77 +1,86 @@
 <!doctype html>
-<html lang="en">
+<html lang="no">
 <head>
 <meta charset="utf-8">
 <title>Venset</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- nothing may come from anywhere but this folder; the decoders of pictures and meshes are WebAssembly -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; media-src 'self' blob:; frame-src 'self'">
+<!-- What stands here is the Norwegian; words.js puts in the words of content/ui.json, in the tongue the visitor has chosen, by the keys in data-t, data-t-label and data-t-title (CONTENT.md) -->
 <!-- where world.json, the three models and the sky pictures lie; scripts/pack.sh changes this to data/ in the ship folder -->
 <meta name="assets" content="data/">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="words.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<canvas id="view" tabindex="0" aria-label="The house, seen from where you stand"></canvas>
+<canvas id="view" tabindex="0" data-t-label="house.view" aria-label="Huset, sett derfra du står"></canvas>
 
 <div id="hint" role="status"></div>
 <div id="loading" hidden><span></span><progress max="1" value="0"></progress></div>
 <div id="caption" role="status" hidden><b></b><span></span><small></small></div>
-<!-- the one menu; in a headset app.js draws the same four choices in the scene -->
+<!-- the one menu; in a headset app.js draws the same choices in the scene -->
 <div id="menu">
-  <button id="lines" type="button" aria-label="Menu" aria-expanded="false" aria-controls="choices" aria-keyshortcuts="M"></button>
-  <div id="choices" role="group" aria-label="Menu" hidden>
-    <button id="night" type="button" aria-pressed="false" aria-keyshortcuts="N">Night <kbd aria-hidden="true">N</kbd></button>
-    <button id="old" type="button" aria-pressed="false" aria-keyshortcuts="O">Old time <kbd aria-hidden="true">O</kbd></button>
-    <button id="family" type="button" aria-haspopup="dialog" aria-keyshortcuts="T">Family tree <kbd aria-hidden="true">T</kbd></button>
-    <button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="L S">Sound <kbd aria-hidden="true">L</kbd></button>
+  <button id="lines" type="button" data-t-label="menu.name" aria-label="Meny" aria-expanded="false" aria-controls="choices" aria-keyshortcuts="M"></button>
+  <div id="choices" role="group" data-t-label="menu.name" aria-label="Meny" hidden>
+    <button id="night" type="button" aria-pressed="false" aria-keyshortcuts="N"><span data-t="menu.night">Natt</span> <kbd aria-hidden="true">N</kbd></button>
+    <button id="old" type="button" aria-pressed="false" aria-keyshortcuts="O"><span data-t="menu.old">Gamle dager</span> <kbd aria-hidden="true">O</kbd></button>
+    <button id="family" type="button" aria-haspopup="dialog" aria-keyshortcuts="T"><span data-t="menu.family">Slektstre</span> <kbd aria-hidden="true">T</kbd></button>
+    <button id="sound" type="button" aria-pressed="true" aria-keyshortcuts="L S"><span data-t="menu.sound">Lyd</span> <kbd aria-hidden="true">L</kbd></button>
+    <button id="mode" type="button"><span data-t="menu.freewalk">Fri vandring</span></button>
+    <button id="language" type="button"><span data-t="tongue.other" lang="en">English</span></button>
   </div>
 </div>
 <div id="stick" aria-hidden="true"><i></i></div>
-<button id="next" type="button" aria-label="Next photograph" hidden></button>
+<button id="next" type="button" data-t-label="photo.next" aria-label="Neste fotografi" hidden></button>
 <button id="volume" type="button" hidden></button>
 <button id="station" type="button" hidden></button>
 <button id="second" type="button" hidden></button>
 <button id="shutter" type="button" hidden></button>
-<!-- family-tree.html and volumes.html are put beside this page by scripts/pack.sh, from the venset-research folder -->
-<dialog id="treebox" aria-label="Family tree">
-  <button id="treeback" type="button">Back to the house</button>
-  <iframe title="The families of Trygve and Martha"></iframe>
+<!-- family-tree.html is put beside this page by scripts/pack.sh, from the venset-research folder; volumes.html and sidequests.html are made here, by scripts/build_library.py and build_sidequests.py -->
+<dialog id="treebox" data-t-label="menu.family" aria-label="Slektstre">
+  <button id="treeback" type="button" data-t="house.back">Tilbake til huset</button>
+  <iframe data-t-title="tree.page" title="Familiene til Trygve og Martha"></iframe>
 </dialog>
-<dialog id="bookbox" aria-label="The library">
-  <button id="bookback" type="button">Back to the house</button>
-  <iframe title="The Venset library"></iframe>
+<dialog id="bookbox" data-t-label="library.name" aria-label="Biblioteket">
+  <button id="bookback" type="button" data-t="house.back">Tilbake til huset</button>
+  <iframe data-t-title="library.heading" title="Venset-biblioteket"></iframe>
 </dialog>
-<dialog id="questbox" aria-label="A side quest">
-  <button id="questback" type="button">Back to the house</button>
-  <iframe title="Side quests of Venset"></iframe>
+<dialog id="questbox" data-t-label="quests.name" aria-label="Et sideoppdrag">
+  <button id="questback" type="button" data-t="house.back">Tilbake til huset</button>
+  <iframe data-t-title="quests.page" title="Sideoppdrag på Venset"></iframe>
 </dialog>
 <dialog id="cardbox" aria-labelledby="cardtitle" aria-describedby="cardtext">
   <article>
     <h2 id="cardtitle"></h2>
     <p id="cardtext"></p>
     <div id="cardpictures"></div>
-    <footer><small id="cardsource"></small><button id="cardback" type="button">Close</button></footer>
+    <footer><small id="cardsource"></small><button id="cardback" type="button" data-t="card.close">Lukk</button></footer>
   </article>
 </dialog>
-<dialog id="albumbox" aria-label="Family photographs">
-  <button id="albumback" type="button" aria-label="Back to the house">&#215;</button>
-  <iframe title="Family photographs"></iframe>
+<dialog id="albumbox" data-t-label="album.name" aria-label="Familiefotografier">
+  <button id="albumback" type="button" data-t-label="house.back" aria-label="Tilbake til huset">&#215;</button>
+  <iframe data-t-title="album.name" title="Familiefotografier"></iframe>
 </dialog>
 
 <main id="start">
+  <!-- .free: said instead of the other two where the visitor last chose Freewalk (MODES.md) -->
   <h1>Venset</h1>
-  <p class="sub">The farmhouse as it stood in 2020</p>
-  <p class="keys mouse">Look with the mouse, Esc frees it. Walk with W A S D or the arrow keys, Shift to run. Home takes you back to the front door. The round button at the lower right takes the sign of what you are near, and Space, or a click, does what it shows: a ring for a photograph taken there, a loudspeaker for the radio, a book for the shelves, a star for a side quest (six cupboards hold one), a framed card for a few lines about the spot, a small picture for the album on the kitchen table. A small button above it opens a second thing near by; F is the side quest, C the card, P the album. By the radio, 1–7 choose a station; by the shelves, 1–5 a volume. The menu at the top holds night, an old photograph's look, the family tree and the sound (N, O, T and L at any time; L for lyd).</p>
-  <p class="keys touch">Drag to look. Push the ring at the lower left to walk. Tap the round button at the lower right: it takes the sign of what you are near, a ring for a photograph, a loudspeaker for the radio, a book for the library, a star for a side quest, a card for a few lines about the spot, a picture for the album. Small buttons above it open a second thing near by or turn stations and volumes. The menu at the top holds night, an old photograph's look, the family tree and the sound.</p>
-  <p class="keys" id="vrkeys" hidden>In the headset, X on the left controller opens the menu.</p>
+  <p class="sub" data-t="start.sub">Gårdshuset slik det sto i 2020</p>
+  <p class="keys mouse" data-t="start.mouse">Se deg rundt med musen, Esc slipper den. Gå med W A S D eller piltastene, Shift for å løpe. Home tar deg tilbake til inngangsdøren. Den runde knappen nede til høyre får tegnet til det du er i nærheten av, og mellomrom, eller et klikk, gjør det tegnet viser: en ring for et fotografi som ble tatt der, en høyttaler for radioen, en bok for bokhyllene, en stjerne for et sideoppdrag (seks skap har hvert sitt), et innrammet kort for noen linjer om stedet, et lite bilde for albumet på kjøkkenbordet. En liten knapp over den åpner den neste tingen i nærheten; F er sideoppdraget, C kortet, P albumet. Ved radioen velger 1–7 en stasjon; ved bokhyllene velger 1–5 et bind. Menyen øverst har natt, utseendet til et gammelt fotografi, slektstreet og lyden (N, O, T og L når som helst; L for lyd). Der ligger også Fri vandring: bare huset, uten museet.</p>
+  <p class="keys touch" data-t="start.touch">Dra for å se deg rundt. Skyv ringen nede til venstre for å gå. Trykk på den runde knappen nede til høyre: den får tegnet til det du er i nærheten av, en ring for et fotografi, en høyttaler for radioen, en bok for biblioteket, en stjerne for et sideoppdrag, et kort for noen linjer om stedet, et bilde for albumet. Små knapper over den åpner den neste tingen i nærheten eller bytter stasjon og bind. Menyen øverst har natt, utseendet til et gammelt fotografi, slektstreet og lyden. Der ligger også Fri vandring: bare huset, uten museet.</p>
+  <p class="keys mouse free" data-t="start.mouse.free">Se deg rundt med musen, Esc slipper den. Gå med W A S D eller piltastene, Shift for å løpe. Home tar deg tilbake til inngangsdøren. Du går i Fri vandring: bare huset, uten museet. Menyen øverst har natt, utseendet til et gammelt fotografi og lyden (N, O og L når som helst; L for lyd), og veien tilbake til Museet.</p>
+  <p class="keys touch free" data-t="start.touch.free">Dra for å se deg rundt. Skyv ringen nede til venstre for å gå. Du går i Fri vandring: bare huset, uten museet. Menyen øverst har natt, utseendet til et gammelt fotografi og lyden, og veien tilbake til Museet.</p>
+  <p class="keys" id="vrkeys" hidden data-t="start.headset">I VR-brillene åpner X på venstre kontroller menyen.</p>
   <div class="go">
-    <button id="walk" disabled>Walk in</button>
-    <button id="vr" hidden>Enter VR</button>
+    <button id="walk" disabled data-t="start.walk">Gå inn</button>
+    <button id="vr" hidden data-t="start.vr">Gå inn i VR</button>
+    <button id="tongue" type="button" data-t="tongue.other" lang="en">English</button>
   </div>
-  <div id="progress"><progress max="1" value="0"></progress><span>Starting</span></div>
-  <p id="asleep">The page has not started. If you opened index.html straight from the disk, the browser does not let it read its own files: use the Windows program, or run <code>python3 -m http.server</code> in this folder and open the address it gives.</p>
+  <div id="progress"><progress max="1" value="0"></progress><span data-t="load.starting">Starter</span></div>
+  <!-- seen only when no script has run, so nobody has been able to choose: in both tongues, and not in ui.json -->
+  <p id="asleep">Siden har ikke startet. Hvis du åpnet index.html rett fra disken, lar ikke nettleseren den lese sine egne filer: bruk Windows-programmet, eller kjør <code>python3 -m http.server</code> i denne mappen og åpne adressen du får.<br><span lang="en">The page has not started. If you opened index.html straight from the disk, the browser does not let it read its own files: use the Windows program, or run <code>python3 -m http.server</code> in this folder and open the address it gives.</span></p>
 </main>
 </body>
 </html>

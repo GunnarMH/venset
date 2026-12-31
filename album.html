@@ -1,18 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="no">
 <head>
 <meta charset="utf-8">
-<title>Photographs</title>
+<title data-t="album.title">Fotografier</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- The album on the kitchen table (SIDEQUESTS.md section 9): eleven family photographs, album/01.jpg to 11.jpg, one at a time and without a word, by the owner's wish. The house lays this page over itself; nothing links to it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:">
+<!-- The album on the kitchen table (SIDEQUESTS.md section 9): the photographs of content/album.json, one at a time, in the order they stand there, and under each its caption, if the owner has written one. The words are in content/ui.json (CONTENT.md). The house lays this page over itself; nothing links to it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:">
 <link rel="icon" href="data:,">
 <style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0b; }
-#stage { position: fixed; inset: 0; padding: max(1.2rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(1.2rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)); display: grid; place-items: center; }
+#stage { position: fixed; inset: 0; padding: max(1.2rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(1.2rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); place-items: center; }
 #picture { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+#caption { max-width: 44rem; margin: 0; padding: .9rem 2.4rem 0; color: #d9d3c6; font: 1rem/1.5 Georgia, 'Times New Roman', serif; text-align: center; text-wrap: balance; }
 /* the two halves; a faint chevron in each says which way it turns */
 .half { position: fixed; top: 0; bottom: 0; width: 50%; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 #back { left: 0; } #on { right: 0; }
@@ -26,16 +27,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0b; }
 </style>
 </head>
 <body>
-<div id="stage"><img id="picture" alt=""></div>
-<button class="half" id="back" type="button" aria-label="The photograph before"></button>
-<button class="half" id="on" type="button" aria-label="The next photograph"></button>
-<a id="out" href="./" aria-label="Back to the house" hidden>&#215;</a>
-<script>
-const N = 11, EMBED = new URLSearchParams(location.search).get('embed') === '1', $ = id => document.getElementById(id), picture = $('picture'), file = n => `album/${String(n + 1).padStart(2, '0')}.jpg`;
+<div id="stage"><img id="picture" alt=""><p id="caption" aria-live="polite" hidden></p></div>
+<button class="half" id="back" type="button" data-t-label="album.before" aria-label="Forrige fotografi"></button>
+<button class="half" id="on" type="button" data-t-label="album.next" aria-label="Neste fotografi"></button>
+<a id="out" href="./" data-t-label="house.back" aria-label="Tilbake til huset" hidden>&#215;</a>
+<script type="module">
+import { T, W, speak, onSpeak } from './words.js';
+const EMBED = new URLSearchParams(location.search).get('embed') === '1', $ = id => document.getElementById(id), picture = $('picture'), caption = $('caption');
+const PHOTOS = await fetch('content/album.json').then(r => { if (!r.ok) throw new Error(`content/album.json: ${r.status}`); return r.json(); }).then(a => a.photos).catch(e => { console.warn(e); return []; }), N = PHOTOS.length, file = n => PHOTOS[n].file;
 let at = 0; const kept = [];                                // the neighbours are fetched ahead, so that a page turns at once
 const fit = () => { if (picture.naturalWidth) { picture.style.maxWidth = 2 * picture.naturalWidth + 'px'; picture.style.maxHeight = 2 * picture.naturalHeight + 'px'; } };       // whole, as large as the screen lets it, but the smallest newspaper cut no more than doubled
+function write() { const words = N ? W(PHOTOS[at].caption).trim() : T('fail.album', 'The album could not be opened.'); caption.textContent = words; caption.hidden = !words; }       // no caption, no words
 function turn(n) {
-  at = (n + N) % N; picture.style.maxWidth = picture.style.maxHeight = ''; picture.src = file(at); if (picture.complete) fit();
+  if (!N) return write(); at = ((n % N) + N) % N; write(); picture.style.maxWidth = picture.style.maxHeight = ''; picture.src = file(at); if (picture.complete) fit();
   for (const k of [at + 1, at - 1]) { const q = (k + N) % N; (kept[q] ??= new Image()).src = file(q); }
 }
 picture.addEventListener('load', fit);
@@ -46,8 +50,9 @@ addEventListener('keydown', e => {
   else if (e.code === 'Escape' && !e.repeat && EMBED && parent !== window) parent.postMessage('venset:close-album', '*');
 });
 // from the house: which photograph to lie open at, or a step on or back while the house has the keys
-addEventListener('message', e => { const d = e.data; if (e.source !== parent || !d || typeof d !== 'object') return; if (Number.isInteger(d.photograph)) turn(d.photograph); else if (Number.isInteger(d.step)) turn(at + d.step); });
-$('out').hidden = EMBED || !location.protocol.startsWith('http'); turn(0);
+onSpeak(write);
+addEventListener('message', e => { const d = e.data; if (e.source !== parent || !d || typeof d !== 'object') return; if (typeof d.lang === 'string') speak(d.lang); else if (Number.isInteger(d.photograph)) turn(d.photograph); else if (Number.isInteger(d.step)) turn(at + d.step); });
+$('out').hidden = EMBED; picture.hidden = !N; $('back').hidden = $('on').hidden = N < 2; turn(0);
 </script>
 </body>
 </html>

@@ -1,0 +1,17 @@
+# 03 · Trygve. Radiomanus
+
+*Fra bind 03. Omtrent fem minutter.*
+
+Trygve Johansen ble født på Stamsund i Lofoten 7. april 1891, og døpt i Reine kirke 5. juli samme år. Kirkeboken skriver navnet hans Tryggve, med to v-er. Faren var J. M. Johansen, med fullt navn Julius Marencius Heiberg Johansen, kjøpmannen som folk kalte Tsaren på Stamsund. Moren var Mathilde Eline Dalager, distriktsjordmor, senere i Trondheim. Han hadde en eldre bror, Sigurd Ingvard, født 24. mai 1888, som ble sjømann: blindpassasjer i 1910 og shanghaiet i 1918.
+
+J. M. Johansen fornektet aldri sønnen. Han skrev til Venset. Han sendte sin sønnedatter Tordis et brev og klær som var litt for store til henne. Og familien sier at han var med på å betale for Brateng.
+
+Det neste faste punktet i Trygves liv er konfirmasjonen på Fauske 24. juni 1906, femten år gammel. Valnesfjordregisteret plasserer ham på Holstad. Hva som hendte mellom Stamsund og Holstad, er ikke dokumentert, og ikke noe brev fra de årene er bevart. I 1910 fant folketellingen ham på Hellarmo, som kislosser ved verket, med Fauske oppført som fødested. 28. desember 1916 giftet han seg med Martha på Ibestad. Barna deres var Jenny, Sigurd, Gunvor, Tordis og Gunnar. Gunvor døde to år gammel.
+
+I september 1919 kjøpte han Brateng på Venset for ti tusen kroner. Skjøtet var av 9. september, og det ble tinglyst 4. oktober. Med huset fulgte fjøset, uthusene, årets avling, en ku, verktøy og ni mål dyrket jord. Et mål er omtrent tusen kvadratmeter. Ved folketellingen i 1920 var han fisker og småbruker, med arbeid ved Sulitjelma gruver. I 1936 var han smeltearbeider. I sitt yrkesliv var han også anleggsarbeider på Fagerlid, i Sulitjelma, og kislosser. Husstanden i 1920 var Trygve, Martha, Jenny, Sigurd og Gunvor. I 1922 kjøpte han og Martha den lille parsellen Kleiven for seks hundre og åttito kroner. Han oppga ti og et halvt mål av den nye parsellen som udyrket, og åtte mål dyrket på Brateng.
+
+Han arbeidet borte hele uken, og hjemreisen var lang. Lørdag ettermiddag kom han hjem; søndag ettermiddag dro han tilbake. Fjorten kilometer på sykkel til Finneide, og så båten over Skjønnstadvatn. På hjemgården var det Martha som gjorde det daglige arbeidet, og bygdeboken sier det med sine egne ord: Martha tok seg av den daglige driften av gården, mens Trygve hadde arbeidet sitt i Sulitjelma og bare var hjemme i helgene og i feriene. Det var i gjennomsnitt to kyr og et par sauer. Gårdsdriften trappet ned på 1950-tallet.
+
+Han hadde båtene sine. Ms Trio, trettiseks fot lang, med en Brunvollmotor på tjuefire hestekrefter, står i registeret fra 1940 til 1950 på hans navn. Harald Kristensen Holstad på Skoglyvoll var muligens medeier. Han eide båten Solbris sammen med Harald Holstad. Den sank ved fortøyningen utenfor Venset.
+
+I familiens minne var veggklokken i stuen på Brateng en gave fra J. M. Johansen, og kaffekvernen en bryllupsgave fra 1916. Under okkupasjonen holdt han og Martha en forbudt radio skjult under stuegulvet. På sine gamle dager gikk det noe galt med termostaten hans. I et rom som allerede var for varmt, gikk han bort til ovnen og skrudde den opp. Han døde 2. februar 1976, åttifire år gammel. Familiens dødsannonse sto i avisen to dager senere, med alle barna nevnt. Kildene sier lite om ungdommen hans: ingen beretning om årene mellom 1891 og 1906, ingen full oversikt over når arbeidet i Sulitjelma begynte eller hvor lenge det varte, og ingen tjenesterulle. Så langt papirene. Familiens Trygve er mannen som skrudde opp termostaten.

@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="no">
 <head>
 <meta charset="utf-8">
-<title>Venset: the sounds of the house</title>
+<title data-t="sounds.title">Venset: lydene i huset</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- a page by itself, without a script: every sound lies in the folder audio beside it, put there by scripts/pack.sh -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; media-src 'self'; img-src data:">
+<!-- a page by itself: every sound lies in the folder audio beside it, put there by scripts/pack.sh. Its words are in content/ui.json, sounds.* and station.*; what stands here is the Norwegian, for a page that cannot fetch them (CONTENT.md) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; media-src 'self'; img-src data:">
 <link rel="icon" href="data:,">
+<script type="module" src="library.js"></script>
 <style>
 :root { color-scheme: dark; --ink: #f4efe6; --barn: #a8362a; font: 17px/1.5 Georgia, 'Times New Roman', serif; color: var(--ink); background: #26302c; }
 * { box-sizing: border-box; }
@@ -32,65 +33,65 @@ audio { width: 100%; height: 2.6rem; }
 </head>
 <body>
 <main>
-<a class="back" href="index.html">Back to the house</a>
-<h1>The sounds of the house</h1>
-<p class="first">These sounds were made here, in code, and measured. Nobody has yet judged them by ear. Three are recordings from outside; they are marked, and their makers and licences are given beside them. All are at full level here, louder than in the house. Use headphones or proper loudspeakers: the steps overhead and the door below are so deep that a phone hardly gives them.</p>
-<h2>The clock</h2>
+<a class="back" href="index.html" data-t="house.back">Tilbake til huset</a>
+<h1 data-t="sounds.heading">Lydene i huset</h1>
+<p class="first" data-t="sounds.first.intro">Disse lydene er laget her, i kode, og målt. Ingen har ennå vurdert dem med ørene. Tre er opptak utenfra; de er merket, og opphavspersoner og lisenser står ved siden av. Alle spilles for fullt her, høyere enn i huset. Bruk hodetelefoner eller ordentlige høyttalere: skrittene over hodet og døren nede er så dype at en telefon knapt gir dem.</p>
+<h2 data-t="sounds.clock">Klokken</h2>
 <ul>
-<li><div><b>Tick</b> <small>0.5 s</small><p>The tick: a bright click of the escapement, a short wooden answer from the case.</p></div><audio controls preload="none" src="audio/clock_tick_a.mp3" aria-label="Tick"></audio></li>
-<li><div><b>Tock</b> <small>0.5 s</small><p>The tock: a little lower and heavier.</p></div><audio controls preload="none" src="audio/clock_tick_b.mp3" aria-label="Tock"></audio></li>
-<li><div><b>The clock going</b> <small>4.0 s, loop</small><p>Four beats, one a second, tick and tock, none quite alike.</p></div><audio controls loop preload="none" src="audio/clock_tick_loop.mp3" aria-label="The clock going"></audio></li>
-<li><div><b>One o’clock</b> <small>6.2 s</small><p>One stroke of the hour bell.</p></div><audio controls preload="none" src="audio/clock_bell_one.mp3" aria-label="One o’clock"></audio></li>
-<li><div><b>Three o’clock</b> <small>10.2 s</small><p>Three o’clock: three strokes, two seconds apart.</p></div><audio controls preload="none" src="audio/clock_bell_three.mp3" aria-label="Three o’clock"></audio></li>
+<li><div><b data-t="sounds.clock_tick_a">Tikk</b> <small>0,5 s</small><p data-t="sounds.clock_tick_a.said">Tikket: et lyst klikk fra gangverket, et kort svar i tre fra kassen.</p></div><audio controls preload="none" src="audio/clock_tick_a.mp3" data-t-label="sounds.clock_tick_a" aria-label="Tikk"></audio></li>
+<li><div><b data-t="sounds.clock_tick_b">Takk</b> <small>0,5 s</small><p data-t="sounds.clock_tick_b.said">Takket: litt lavere og tyngre.</p></div><audio controls preload="none" src="audio/clock_tick_b.mp3" data-t-label="sounds.clock_tick_b" aria-label="Takk"></audio></li>
+<li><div><b data-t="sounds.clock_tick_loop">Klokken går</b> <small>4,0 s<span data-t="sounds.loop">, sløyfe</span></small><p data-t="sounds.clock_tick_loop.said">Fire slag, ett i sekundet, tikk og takk, ingen helt like.</p></div><audio controls loop preload="none" src="audio/clock_tick_loop.mp3" data-t-label="sounds.clock_tick_loop" aria-label="Klokken går"></audio></li>
+<li><div><b data-t="sounds.clock_bell_one">Klokken ett</b> <small>6,2 s</small><p data-t="sounds.clock_bell_one.said">Ett slag på timeklokken.</p></div><audio controls preload="none" src="audio/clock_bell_one.mp3" data-t-label="sounds.clock_bell_one" aria-label="Klokken ett"></audio></li>
+<li><div><b data-t="sounds.clock_bell_three">Klokken tre</b> <small>10,2 s</small><p data-t="sounds.clock_bell_three.said">Klokken tre: tre slag, med to sekunder mellom.</p></div><audio controls preload="none" src="audio/clock_bell_three.mp3" data-t-label="sounds.clock_bell_three" aria-label="Klokken tre"></audio></li>
 </ul>
-<h2>Wind, and the house settling</h2>
+<h2 data-t="sounds.wind">Vind, og huset som setter seg</h2>
 <ul>
-<li><div><b>Faint wind</b> <small>48.0 s, loop</small><p>Low wind round the house in slow gusts; three times a thin draught through a gap.</p></div><audio controls loop preload="none" src="audio/wind_faint_loop.mp3" aria-label="Faint wind"></audio></li>
-<li><div><b>A wall, once</b> <small>2.0 s</small><p>A post in the wall takes the weight, once.</p></div><audio controls preload="none" src="audio/creak_wall_01.mp3" aria-label="A wall, once"></audio></li>
-<li><div><b>A wall, longer</b> <small>2.8 s</small><p>Lower and longer, with a hesitation in the middle.</p></div><audio controls preload="none" src="audio/creak_wall_02.mp3" aria-label="A wall, longer"></audio></li>
-<li><div><b>A beam</b> <small>4.6 s</small><p>A beam finding its place: a groan, a knock, a longer groan.</p></div><audio controls preload="none" src="audio/creak_timber_long.mp3" aria-label="A beam"></audio></li>
-<li><div><b>A small pop</b> <small>0.6 s</small><p>One small pop of drying wood.</p></div><audio controls preload="none" src="audio/creak_settle_tick.mp3" aria-label="A small pop"></audio></li>
+<li><div><b data-t="sounds.wind_faint_loop">Svak vind</b> <small>48,0 s<span data-t="sounds.loop">, sløyfe</span></small><p data-t="sounds.wind_faint_loop.said">Lav vind rundt huset i langsomme kast; tre ganger en tynn trekk gjennom en sprekk.</p></div><audio controls loop preload="none" src="audio/wind_faint_loop.mp3" data-t-label="sounds.wind_faint_loop" aria-label="Svak vind"></audio></li>
+<li><div><b data-t="sounds.creak_wall_01">En vegg, én gang</b> <small>2,0 s</small><p data-t="sounds.creak_wall_01.said">En stolpe i veggen tar vekten, én gang.</p></div><audio controls preload="none" src="audio/creak_wall_01.mp3" data-t-label="sounds.creak_wall_01" aria-label="En vegg, én gang"></audio></li>
+<li><div><b data-t="sounds.creak_wall_02">En vegg, lengre</b> <small>2,8 s</small><p data-t="sounds.creak_wall_02.said">Lavere og lengre, med en nøling i midten.</p></div><audio controls preload="none" src="audio/creak_wall_02.mp3" data-t-label="sounds.creak_wall_02" aria-label="En vegg, lengre"></audio></li>
+<li><div><b data-t="sounds.creak_timber_long">En bjelke</b> <small>4,6 s</small><p data-t="sounds.creak_timber_long.said">En bjelke som finner plassen sin: et stønn, et dunk, et lengre stønn.</p></div><audio controls preload="none" src="audio/creak_timber_long.mp3" data-t-label="sounds.creak_timber_long" aria-label="En bjelke"></audio></li>
+<li><div><b data-t="sounds.creak_settle_tick">Et lite smell</b> <small>0,6 s</small><p data-t="sounds.creak_settle_tick.said">Ett lite smell fra treverk som tørker.</p></div><audio controls preload="none" src="audio/creak_settle_tick.mp3" data-t-label="sounds.creak_settle_tick" aria-label="Et lite smell"></audio></li>
 </ul>
-<h2>The floor and footsteps</h2>
-<p>The first eight are what you hear when you walk through the rooms.</p>
+<h2 data-t="sounds.floor">Gulvet og skrittene</h2>
+<p data-t="sounds.floor.intro">De åtte første er det du hører når du går gjennom rommene.</p>
 <ul>
-<li><div><b>Step 1</b> <small>0.6 s</small><p>Heel and toe, a plain firm step.</p></div><audio controls preload="none" src="audio/step_wood_01.mp3" aria-label="Step 1"></audio></li>
-<li><div><b>Step 2</b> <small>0.8 s</small><p>A step on a tighter board, with a short creak after the heel.</p></div><audio controls preload="none" src="audio/step_wood_02.mp3" aria-label="Step 2"></audio></li>
-<li><div><b>Step 3</b> <small>0.6 s</small><p>A lighter, quicker step with more brush in it.</p></div><audio controls preload="none" src="audio/step_wood_03.mp3" aria-label="Step 3"></audio></li>
-<li><div><b>Step 4</b> <small>0.8 s</small><p>A slower, heavier step; the board groans as the heel leaves.</p></div><audio controls preload="none" src="audio/step_wood_04.mp3" aria-label="Step 4"></audio></li>
-<li><div><b>Creaking board 1</b> <small>1.1 s</small><p>A wide old plank, one slow lean.</p></div><audio controls preload="none" src="audio/creak_floor_01.mp3" aria-label="Creaking board 1"></audio></li>
-<li><div><b>Creaking board 2</b> <small>0.7 s</small><p>A short, tight board under a quick foot.</p></div><audio controls preload="none" src="audio/creak_floor_02.mp3" aria-label="Creaking board 2"></audio></li>
-<li><div><b>Creaking board 3</b> <small>1.2 s</small><p>Two moves: down, and up again.</p></div><audio controls preload="none" src="audio/creak_floor_03.mp3" aria-label="Creaking board 3"></audio></li>
-<li><div><b>Creaking board 4</b> <small>1.2 s</small><p>A heavy board with dry nails: slow, low, uneven.</p></div><audio controls preload="none" src="audio/creak_floor_04.mp3" aria-label="Creaking board 4"></audio></li>
-<li><div><b>Steps overhead 1</b> <small>4.2 s</small><p>Five even steps on the floor above.</p></div><audio controls preload="none" src="audio/steps_above_01.mp3" aria-label="Steps overhead 1"></audio></li>
-<li><div><b>Steps overhead 2</b> <small>6.1 s</small><p>Seven slow steps; the fourth finds the board that creaks.</p></div><audio controls preload="none" src="audio/steps_above_02.mp3" aria-label="Steps overhead 2"></audio></li>
-<li><div><b>Steps overhead 3</b> <small>4.9 s</small><p>Four steps, a pause, a turn, and the feet put together.</p></div><audio controls preload="none" src="audio/steps_above_03.mp3" aria-label="Steps overhead 3"></audio></li>
-<li><div><b>Across the room above</b> <small>12.4 s</small><p>Someone walks across the room above: nearer, then away.</p></div><audio controls preload="none" src="audio/steps_above_cross.mp3" aria-label="Across the room above"></audio></li>
+<li><div><b data-t="sounds.step_wood_01">Skritt 1</b> <small>0,6 s</small><p data-t="sounds.step_wood_01.said">Hæl og tå, et vanlig, fast skritt.</p></div><audio controls preload="none" src="audio/step_wood_01.mp3" data-t-label="sounds.step_wood_01" aria-label="Skritt 1"></audio></li>
+<li><div><b data-t="sounds.step_wood_02">Skritt 2</b> <small>0,8 s</small><p data-t="sounds.step_wood_02.said">Et skritt på et strammere gulvbord, med et kort knirk etter hælen.</p></div><audio controls preload="none" src="audio/step_wood_02.mp3" data-t-label="sounds.step_wood_02" aria-label="Skritt 2"></audio></li>
+<li><div><b data-t="sounds.step_wood_03">Skritt 3</b> <small>0,6 s</small><p data-t="sounds.step_wood_03.said">Et lettere og raskere skritt, med mer subbing i seg.</p></div><audio controls preload="none" src="audio/step_wood_03.mp3" data-t-label="sounds.step_wood_03" aria-label="Skritt 3"></audio></li>
+<li><div><b data-t="sounds.step_wood_04">Skritt 4</b> <small>0,8 s</small><p data-t="sounds.step_wood_04.said">Et langsommere og tyngre skritt; gulvbordet stønner idet hælen slipper.</p></div><audio controls preload="none" src="audio/step_wood_04.mp3" data-t-label="sounds.step_wood_04" aria-label="Skritt 4"></audio></li>
+<li><div><b data-t="sounds.creak_floor_01">Knirkende gulvbord 1</b> <small>1,1 s</small><p data-t="sounds.creak_floor_01.said">En bred, gammel planke, ett langsomt trykk.</p></div><audio controls preload="none" src="audio/creak_floor_01.mp3" data-t-label="sounds.creak_floor_01" aria-label="Knirkende gulvbord 1"></audio></li>
+<li><div><b data-t="sounds.creak_floor_02">Knirkende gulvbord 2</b> <small>0,7 s</small><p data-t="sounds.creak_floor_02.said">Et kort, stramt gulvbord under en rask fot.</p></div><audio controls preload="none" src="audio/creak_floor_02.mp3" data-t-label="sounds.creak_floor_02" aria-label="Knirkende gulvbord 2"></audio></li>
+<li><div><b data-t="sounds.creak_floor_03">Knirkende gulvbord 3</b> <small>1,2 s</small><p data-t="sounds.creak_floor_03.said">To bevegelser: ned, og opp igjen.</p></div><audio controls preload="none" src="audio/creak_floor_03.mp3" data-t-label="sounds.creak_floor_03" aria-label="Knirkende gulvbord 3"></audio></li>
+<li><div><b data-t="sounds.creak_floor_04">Knirkende gulvbord 4</b> <small>1,2 s</small><p data-t="sounds.creak_floor_04.said">Et tungt gulvbord med tørre spikre: langsomt, lavt, ujevnt.</p></div><audio controls preload="none" src="audio/creak_floor_04.mp3" data-t-label="sounds.creak_floor_04" aria-label="Knirkende gulvbord 4"></audio></li>
+<li><div><b data-t="sounds.steps_above_01">Skritt over hodet 1</b> <small>4,2 s</small><p data-t="sounds.steps_above_01.said">Fem jevne skritt i etasjen over.</p></div><audio controls preload="none" src="audio/steps_above_01.mp3" data-t-label="sounds.steps_above_01" aria-label="Skritt over hodet 1"></audio></li>
+<li><div><b data-t="sounds.steps_above_02">Skritt over hodet 2</b> <small>6,1 s</small><p data-t="sounds.steps_above_02.said">Sju langsomme skritt; det fjerde finner gulvbordet som knirker.</p></div><audio controls preload="none" src="audio/steps_above_02.mp3" data-t-label="sounds.steps_above_02" aria-label="Skritt over hodet 2"></audio></li>
+<li><div><b data-t="sounds.steps_above_03">Skritt over hodet 3</b> <small>4,9 s</small><p data-t="sounds.steps_above_03.said">Fire skritt, en pause, en vending, og føttene settes sammen.</p></div><audio controls preload="none" src="audio/steps_above_03.mp3" data-t-label="sounds.steps_above_03" aria-label="Skritt over hodet 3"></audio></li>
+<li><div><b data-t="sounds.steps_above_cross">Tvers over rommet ovenpå</b> <small>12,4 s</small><p data-t="sounds.steps_above_cross.said">Noen går over rommet ovenpå: nærmere, så bort.</p></div><audio controls preload="none" src="audio/steps_above_cross.mp3" data-t-label="sounds.steps_above_cross" aria-label="Tvers over rommet ovenpå"></audio></li>
 </ul>
-<h2>A door below</h2>
+<h2 data-t="sounds.door">En dør nede</h2>
 <ul>
-<li><div><b>A door below</b> <small>1.7 s</small><p>The same door heard from upstairs.</p></div><audio controls preload="none" src="audio/door_close_below.mp3" aria-label="A door below"></audio></li>
-<li><div><b>The same door, close by</b> <small>1.4 s</small><p>A door shut close by: latch, leaf, latch again, the handle settling.</p></div><audio controls preload="none" src="audio/door_close.mp3" aria-label="The same door, close by"></audio></li>
+<li><div><b data-t="sounds.door_close_below">En dør nede</b> <small>1,7 s</small><p data-t="sounds.door_close_below.said">Den samme døren, hørt ovenfra.</p></div><audio controls preload="none" src="audio/door_close_below.mp3" data-t-label="sounds.door_close_below" aria-label="En dør nede"></audio></li>
+<li><div><b data-t="sounds.door_close">Den samme døren, på nært hold</b> <small>1,4 s</small><p data-t="sounds.door_close.said">En dør lukkes like ved: låsen, dørbladet, låsen igjen, håndtaket som faller til ro.</p></div><audio controls preload="none" src="audio/door_close.mp3" data-t-label="sounds.door_close" aria-label="Den samme døren, på nært hold"></audio></li>
 </ul>
-<h2>Recorded, from outside</h2>
-<p>Three recordings of real things, not made here. The two waltzes are what the radio in the living room plays.</p>
+<h2 data-t="sounds.recorded">Opptak, utenfra</h2>
+<p data-t="sounds.recorded.intro">Tre opptak av virkelige ting, ikke laget her. De to valsene er det radioen i stuen spiller.</p>
 <ul>
-<li><div><b>A walk on a wooden floor</b> <small>3.5 s</small><p>Kept to compare with the steps made in code. It is not used in the house.</p><p class="source">Recorded by mikeask. <a href="https://opengameart.org/content/steps-in-wood-floor">OpenGameArt</a>, CC0 1.0.</p></div><audio controls preload="none" src="audio/mikeask_steps_in_wood_floor_cc0.mp3" aria-label="A walk on a wooden floor"></audio></li>
-<li><div><b>Danube Waves</b> <small>2:58</small><p>Waltz by Ion Ivanovici, played on the accordion by Pietro Deiro. Columbia A1477, February 1914.</p><p class="source"><a href="https://archive.org/details/danube-waves">Internet Archive</a>, CC0 1.0 as stated by the uploader.</p></div><audio controls preload="none" src="audio/danube_waves_1914_pietro_deiro.mp3" aria-label="Danube Waves"></audio></li>
-<li><div><b>Estellita Waltz</b> <small>2:45</small><p>Played by Roy Butin and Samuel Siegel, 4 June 1908.</p><p class="source">Library of Congress, National Jukebox, by way of the <a href="https://archive.org/details/loc-jukebox-422597-estellita-waltz">Internet Archive</a>. Public Domain Mark 1.0.</p></div><audio controls preload="none" src="audio/estellita_waltz_1908_burin_siegel.mp3" aria-label="Estellita Waltz"></audio></li>
+<li><div><b data-t="sounds.mikeask_steps_in_wood_floor_cc0">En tur over et tregulv</b> <small>3,5 s</small><p data-t="sounds.mikeask_steps_in_wood_floor_cc0.said">Beholdt for å sammenligne med skrittene som er laget i kode. Det brukes ikke i huset.</p><p class="source"><span data-t="sounds.mikeask_steps_in_wood_floor_cc0.source">Tatt opp av mikeask.</span> <a href="https://opengameart.org/content/steps-in-wood-floor">OpenGameArt</a><span data-t="sounds.mikeask_steps_in_wood_floor_cc0.licence">, CC0 1.0.</span></p></div><audio controls preload="none" src="audio/mikeask_steps_in_wood_floor_cc0.mp3" data-t-label="sounds.mikeask_steps_in_wood_floor_cc0" aria-label="En tur over et tregulv"></audio></li>
+<li><div><b data-t="sounds.danube_waves_1914_pietro_deiro">Danube Waves</b> <small>2:58</small><p data-t="sounds.danube_waves_1914_pietro_deiro.said">Vals av Ion Ivanovici, spilt på trekkspill av Pietro Deiro. Columbia A1477, februar 1914.</p><p class="source"><a href="https://archive.org/details/danube-waves">Internet Archive</a><span data-t="sounds.danube_waves_1914_pietro_deiro.licence">, CC0 1.0 ifølge den som lastet opp.</span></p></div><audio controls preload="none" src="audio/danube_waves_1914_pietro_deiro.mp3" data-t-label="sounds.danube_waves_1914_pietro_deiro" aria-label="Danube Waves"></audio></li>
+<li><div><b data-t="sounds.estellita_waltz_1908_burin_siegel">Estellita Waltz</b> <small>2:45</small><p data-t="sounds.estellita_waltz_1908_burin_siegel.said">Spilt av Roy Butin og Samuel Siegel, 4. juni 1908.</p><p class="source"><span data-t="sounds.estellita_waltz_1908_burin_siegel.source">Library of Congress, National Jukebox, via</span> <a href="https://archive.org/details/loc-jukebox-422597-estellita-waltz">Internet Archive</a><span data-t="sounds.estellita_waltz_1908_burin_siegel.licence">. Public Domain Mark 1.0.</span></p></div><audio controls preload="none" src="audio/estellita_waltz_1908_burin_siegel.mp3" data-t-label="sounds.estellita_waltz_1908_burin_siegel" aria-label="Estellita Waltz"></audio></li>
 </ul>
-<h2>The radio’s hiss</h2>
+<h2 data-t="sounds.hiss">Suset i radioen</h2>
 <ul>
-<li><div><b>Between stations</b> <small>20.0 s, loop</small><p>Hiss, a whistle that wanders as the set drifts, and a faint hum from the mains. Made in code like the rest.</p></div><audio controls loop preload="none" src="audio/radio_static_loop.mp3" aria-label="Between stations"></audio></li>
+<li><div><b data-t="station.7">Mellom stasjonene</b> <small>20,0 s<span data-t="sounds.loop">, sløyfe</span></small><p data-t="sounds.radio_static_loop.said">Sus, en plystring som vandrer når apparatet driver, og en svak brumming fra strømnettet. Laget i kode som resten.</p></div><audio controls loop preload="none" src="audio/radio_static_loop.mp3" data-t-label="station.7" aria-label="Mellom stasjonene"></audio></li>
 </ul>
-<h2>Read aloud: the five volumes</h2>
-<p>Five programmes of about five minutes, one for each volume of the library, read from its radio script. The voice is made here for the purpose, by Qwen3-TTS, not a recording of anyone, and given the sound of a 1950s wireless. In the living room they are stations 2 to 6 of the radio; the scripts and a clean reading are in the folder venset-research/library/radio.</p>
+<h2 data-t="sounds.aloud">Lest høyt: de fem bindene</h2>
+<p data-t="sounds.aloud.intro">Fem programmer på rundt fem minutter, ett for hvert bind i biblioteket, lest fra radiomanuset. Stemmen er laget her til formålet, med Qwen3-TTS, og er ikke et opptak av noen; den har fått lyden av en radio fra 1950-tallet. I stuen er de stasjon 2 til 6 på radioen; manusene og en ren opplesning ligger i mappen venset-research/library/radio.</p>
 <ul>
-<li><div><b>Venset: the place</b> <small>5:09</small><p>The farm and the settlement: gnr. 46, Fauske, Nordland. Station 2.</p></div><audio controls preload="none" src="audio/01-venset-the-place.mp3" aria-label="Venset: the place"></audio></li>
-<li><div><b>Brateng: the farm</b> <small>4:47</small><p>The parcel above the fjord, and the house of the museum. Station 3.</p></div><audio controls preload="none" src="audio/02-brateng-the-farm.mp3" aria-label="Brateng: the farm"></audio></li>
-<li><div><b>Trygve</b> <small>5:14</small><p>Trygve Johansen, 7 April 1891 – 2 February 1976. Station 4.</p></div><audio controls preload="none" src="audio/03-trygve.mp3" aria-label="Trygve"></audio></li>
-<li><div><b>Martha</b> <small>5:03</small><p>Martha Johansen, née Schrøder, 25 March 1894 – 7 January 1985. Station 5.</p></div><audio controls preload="none" src="audio/04-martha.mp3" aria-label="Martha"></audio></li>
-<li><div><b>The children</b> <small>5:22</small><p>Jenny, Sigurd, Gunvor, Tordis and Gunnar, born 1913–1923. Station 6.</p></div><audio controls preload="none" src="audio/05-the-children.mp3" aria-label="The children"></audio></li>
+<li><div><b data-t="station.2">Venset: stedet</b> <small>5:09</small><p data-t="sounds.01-venset-the-place.said">Gården og grenden: gnr. 46, Fauske, Nordland. Stasjon 2.</p></div><audio controls preload="none" src="audio/01-venset-the-place.mp3" data-t-label="station.2" aria-label="Venset: stedet"></audio></li>
+<li><div><b data-t="station.3">Brateng: gården</b> <small>4:47</small><p data-t="sounds.02-brateng-the-farm.said">Parsellen over fjorden, og museets hus. Stasjon 3.</p></div><audio controls preload="none" src="audio/02-brateng-the-farm.mp3" data-t-label="station.3" aria-label="Brateng: gården"></audio></li>
+<li><div><b data-t="station.4">Trygve</b> <small>5:14</small><p data-t="sounds.03-trygve.said">Trygve Johansen, 7. april 1891 – 2. februar 1976. Stasjon 4.</p></div><audio controls preload="none" src="audio/03-trygve.mp3" data-t-label="station.4" aria-label="Trygve"></audio></li>
+<li><div><b data-t="station.5">Martha</b> <small>5:03</small><p data-t="sounds.04-martha.said">Martha Johansen, født Schrøder, 25. mars 1894 – 7. januar 1985. Stasjon 5.</p></div><audio controls preload="none" src="audio/04-martha.mp3" data-t-label="station.5" aria-label="Martha"></audio></li>
+<li><div><b data-t="station.6">Barna</b> <small>5:22</small><p data-t="sounds.05-the-children.said">Jenny, Sigurd, Gunvor, Tordis og Gunnar, født 1913–1923. Stasjon 6.</p></div><audio controls preload="none" src="audio/05-the-children.mp3" data-t-label="station.6" aria-label="Barna"></audio></li>
 </ul>
 </main>
 </body>

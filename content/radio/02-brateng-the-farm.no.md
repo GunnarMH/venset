@@ -1,0 +1,17 @@
+# 02 · Brateng, gården. Radiomanus
+
+*Fra bind 02. Omtrent fem minutter.*
+
+Brateng er et lite sted i bakken på Venset, i Fauske. Åtte tusen ni hundre og fjorten kvadratmeter grunn, og et hus i Trivselsveien nummer sekstifire. Før 1912 var det ingen gård her i det hele tatt. Jorden var bare en del av den større gården nedenfor.
+
+Så fikk Bernhard Koch, kjøpmannen på Venset, den skilt ut. Kontrakten ble underskrevet 21. mai 1912. Skylddelingen ble datert den tjuetredje og tinglyst den trettiende. Det er den dagen papirene oppgir som gårdens fødsel. Delingen skilte den fra hovedgården, Venset, nummer førtiseks, en. Skylden var femten øre. Grunnboksbladet for bruket stemmer med registeret.
+
+De første som hadde bruket, var Julius Karlsen og hans kone Johanna Johansen. De hadde giftet seg i 1890. De hadde ingen barn. De var etablert på stedet fra omkring 1897, og folketellingen i 1900 kalte Julius gårdsarbeider og husmann uten jord. I 1903 hadde de et lite jordstykke med fôr til en ku, et par sauer, poteter og litt korn. I 1919 ga Landbruksdepartementet dem diplom for dyrking og fremragende gårdsstell. Julius var en god klippfisktørker. Da den næringen tok slutt i 1919, solgte paret og flyttet til Bodø, og kom tilbake fem år senere for å kjøpe Hjemgaard, der huset står på grunnmuren til Bernhard Kochs gamle butikkbygning.
+
+I september 1919 kjøpte Trygve Johansen og Martha Skog Brateng. Skjøtet var av den niende, og prisen var ti tusen kroner. Med fulgte huset, fjøset, uthusene, årets avling, en ku, materialer og redskaper, og ni mål dyrket jord. De hadde fire barn å fostre opp der: Jenny, Sigurd, Tordis og Gunnar, og dessuten Gunvor, som døde to år gammel.
+
+Byggeskjemaet fra 1920 fører opp fem bygninger. Et hovedhus på en og en halv etasje, med kjøkken og tre beboelsesrom. Et fjøs i to etasjer. Tre uthus i en etasje, ett av dem et sjøhus. Folketellingen samme år hadde fem navn på adressen. På det lille bruket var det i gjennomsnitt to kyr og et par sauer. Bygdeboken gir arbeidsdelingen i én setning: det var Martha som tok seg av den daglige driften av gården, mens Trygve hadde arbeidet sitt i Sulitjelma og bare var hjemme i helgene og i feriene. Gårdsdriften trappet ned på 1950-tallet. I 1922 kjøpte paret også den lille parsellen som het Kleiven, for seks hundre og åttito kroner. Høyet ble slått med ljå, hengt på ståltråd mellom staur og båret ned. Det var en potetkjeller i bakken, og under krigen var en radio gjemt under stuegulvet; tyskerne kom ned i kjelleren.
+
+Selve huset er hundre og to kvadratmeter innvendig. Sekstifem nede og trettisju oppe. Nede: inngangen, gangen, stuen, kjøkkenet, et lagerrom og et bad. Oppe: en trappegang og tre soverom. Hovedtaket er av skifer. Det vokste uten tegninger. Skjemaet fra 1920 teller kjøkken og tre rom; en oppmåling fra 2026 teller et bad og tre soverom. Familien sier at huset ble flyttet over fjorden med båt, trolig på 1890-tallet, men de merker historien som usikker. Delingen i 1912 er den første datoen kildene gir det.
+
+Martha døde i 1985. Huset var sommersted fra midten av 1980-tallet til midten av 1990-tallet, og sto deretter tomt til salget. Etter familiens regning gikk det mer enn førti år mellom hennes død og salget. Hjemmelen gikk over i 1991, i 2022 og i 2023, og huset ble solgt enda en gang i 2026. Panoramaene fra 2020 og skanningene fra 2022 fant rommene fortsatt møblert. Museets modell ble laget etter rommene i huset.

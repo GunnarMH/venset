@@ -1,9 +1,10 @@
-// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks, the radio and the wall clock AUDIO.md, the haunted night HUNT.md, the side quests and the album on the kitchen table SIDEQUESTS.md, the framed cards CARDS.md.
+// Venset, the walkable house. Plain modules, no build step; how it fits together is in VIEWER.md, the three files and their compressed pictures in LITE.md, the photographs to stand in PHOTOGRAPHS.md, night, old time and the dust MODES.md, the one menu MENU.md, steps, creaks, the radio and the wall clock AUDIO.md, the haunted night HUNT.md, the side quests and the album on the kitchen table SIDEQUESTS.md, the framed cards and the rings of light that mark them in the yard CARDS.md, the words in two tongues CONTENT.md.
 import * as THREE from './vendor/three.module.js';
 import { GLTFLoader, KTX2Loader, MeshoptDecoder } from './vendor/loaders.js';
 import { Nav, BODY } from './nav.js';
 import { makeAlbum } from './album.js';
-import { makeStakes } from './stakes.js';
+import { makeMarks, stir, RING } from './marks.js';
+import { T, W, LANG, speak, other, onSpeak, missing } from './words.js';      // T: the words of a key in content/ui.json, with the English beside it should the file not have it; W: those of a card or a photograph
 
 const $ = id => document.getElementById(id);
 const canvas = $('view'), start = $('start'), walkButton = $('walk'), vrButton = $('vr');
@@ -23,7 +24,7 @@ const damp = (from, to, rate, dt) => to + (from - to) * Math.exp(-rate * dt);
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-} catch (e) { fail('This computer or browser cannot show 3D pictures (WebGL 2 is missing or switched off).', e); }
+} catch (e) { fail(T('fail.webgl', 'This computer or browser cannot show 3D pictures (WebGL 2 is missing or switched off).'), e); }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.NoToneMapping;                 // the light is painted in
 renderer.xr.enabled = true;
@@ -172,26 +173,33 @@ const MOTES = 700, motes = (() => {
 })();
 function drift(now) {
   const u = motes.material.uniforms; u.dust.value = mood.now[9]; motes.visible = u.dust.value > 0 && me.area === 'house' && !!files.ground.root && !photo.full; if (!motes.visible) return;
-  if (!CALM) u.time.value = now / 1000; u.tall.value = renderer.xr.isPresenting && renderer.xr.getCamera().cameras[0]?.viewport.w || canvas.height;
+  if (!CALM) u.time.value = now / 1000; u.tall.value = tall();
+}
+const tall = () => renderer.xr.isPresenting && renderer.xr.getCamera().cameras[0]?.viewport.w || canvas.height;       // how many lines the picture has, in a headset each eye's
+// the motes that rise from the rings of the yard's cards: nothing is done for them unless one of the rings is near enough
+function glimmer(now) {
+  const m = card.marks; if (!m?.visible) return; let near = false; for (const p of m.places) if (Math.hypot(p.x - me.x, p.y - me.y, p.z - me.foot - me.eye) < RING.reach) { near = true; break; }
+  m.motes.visible = near; if (near) stir(now, tall(), RING.reach, CALM);
 }
 
 // what the headset shows instead of the page: a small plate before the visitor, a little below the eyes; at a mark the round button without words, in a photograph its caption
 const plate = new THREE.Mesh(new THREE.PlaneGeometry(.6, .15), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 256 })), transparent: true, depthTest: false, depthWrite: false })));
 plate.material.map.colorSpace = THREE.SRGBColorSpace; plate.rotation.order = 'YXZ'; plate.renderOrder = 1600; plate.visible = false; plate.frustumCulled = false; scene.add(plate);
-canvas.addEventListener('webglcontextlost', () => fail('The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.'));
+canvas.addEventListener('webglcontextlost', () => fail(T('fail.memory', 'The graphics card dropped the house, most likely for want of memory. Close other programs and load the page again.')));
 
 // ---------------------------------------------------------------- loading
 
 function fail(text, error) {
-  start.classList.remove('gone'); $('progress').className = 'failed'; $('progress').querySelector('span').textContent = text;
+  start.classList.remove('gone'); $('progress').className = 'failed'; $('progress').querySelector('span').textContent = text; delete $('progress').querySelector('span').dataset.t;
   walkButton.disabled = true; throw error ?? new Error(text);
 }
 
-// the bar on the start page, or the small one while walking
-function progress(share, text) {
+// the bar on the start page, or the small one while walking. words: a function, so that the line can be said again when the tongue is changed meanwhile
+let telling = [];
+function progress(share, words) {
   const box = start.classList.contains('gone') ? $('loading') : $('progress');
   if (box === $('loading')) box.hidden = share >= 1; else box.classList.toggle('done', share >= 1);
-  box.querySelector('progress').value = share; box.querySelector('span').textContent = text;
+  const line = box.querySelector('span'); telling = [line, words]; delete line.dataset.t; box.querySelector('progress').value = share; line.textContent = words();
 }
 
 // a line that breaks, or a small server that is busy for a moment, gets a second and a third try
@@ -239,9 +247,9 @@ const hang = (atOnce, told) => parser => {
 };
 
 async function model({ file, what, tell }) {
-  let got = await bytes(ASSETS + file, s => tell(s * .8, `Fetching ${what}, ${Math.round(s * 100)} %`));
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.register(hang(HAND ? 2 : 4, (n, all) => tell(.8 + .17 * n / all, `Hanging the pictures, ${n} of ${all}`)));
-  tell(.8, `Opening ${what}`); const opened = loader.parseAsync(got, ''); got = null;
+  let got = await bytes(ASSETS + file, s => tell(s * .8, () => T('load.share', 'Fetching {what}, {share} %', { what, share: Math.round(s * 100) })));
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder); loader.register(hang(HAND ? 2 : 4, (n, all) => tell(.8 + .17 * n / all, () => T('load.hanging', 'Hanging the pictures, {n} of {all}', { n, all }))));
+  tell(.8, () => T('load.opening', 'Opening {what}', { what })); const opened = loader.parseAsync(got, ''); got = null;
   const root = (await opened).scene, meshes = []; ktx2.workerPool.dispose();      // the workers' memory goes back; new ones start with the next file
   root.updateMatrixWorld(true);
   root.traverse(o => {
@@ -253,7 +261,7 @@ async function model({ file, what, tell }) {
   });
   root.matrixWorldAutoUpdate = false;
   // draw everything once into a stamp, so that no first glance has to wait for a mesh
-  tell(.98, 'Nearly there'); await pause();
+  tell(.98, () => T('load.nearly', 'Nearly there')); await pause();
   const stamp = new THREE.WebGLRenderTarget(8, 8), hidden = scene.children.map(o => o.visible); scene.children.forEach(o => { o.visible = false; });
   root.traverse(o => { o.frustumCulled = false; }); scene.add(root); renderer.setRenderTarget(stamp); renderer.render(scene, camera); renderer.setRenderTarget(null);
   root.traverse(o => { o.frustumCulled = true; }); root.visible = false; scene.children.forEach((o, i) => { if (i < hidden.length) o.visible = hidden[i]; }); stamp.dispose();
@@ -264,7 +272,7 @@ async function model({ file, what, tell }) {
 
 let world, see, doors, storey, first, busy = true, walking = false, shut = false;
 const areas = {};                                           // house, outside: { nav, near, far }
-const files = { ground: { area: 'house', what: 'the house' }, first: { area: 'house', what: 'the first floor' }, outside: { area: 'outside', what: 'the farmyard' } };       // and file, root, meshes, loading
+const files = { ground: { area: 'house', what: () => T('load.house', 'the house') }, first: { area: 'house', what: () => T('load.first', 'the first floor') }, outside: { area: 'outside', what: () => T('load.yard', 'the farmyard') } };       // and file, root, meshes, loading
 const me = { area: 'house', x: 0, y: 0, z: 0, head: 2.5, yaw: 0, pitch: 0, foot: 0, eye: 1.66 };     // z: the floor under the feet; foot and eye follow it softly
 const facing = (fx, fy) => Math.atan2(-fx, fy);             // yaw that looks along (fx, fy) of the house
 
@@ -275,7 +283,8 @@ async function describe() {
   first = A.first.floor_z; storey = first;
   areas.house = { nav: new Nav(nav.house, maps), near: .05, far: 200 };
   areas.outside = { nav: new Nav(nav.outside, maps), near: .1, far: Math.max(4000, A.outside.camera_far_at_least) };
-  me.eyeHeight = world.eye_height.value; hangPhotographs(await json(ASSETS + 'pano.json').catch(e => { console.warn(e); return { photographs: [] }; })); hangCards(await json('content/cards.json').catch(e => { console.warn(e); return { cards: [] }; }));
+  const or = (file, none) => json(file).catch(e => { console.warn(e); return none; }), [pano, places, cards, pages] = await Promise.all([or(ASSETS + 'pano.json', { photographs: [] }), or('content/photos.json', {}), or('content/cards.json', { cards: [] }), or('content/album.json', { photos: [] })]);       // what can be done without
+  me.eyeHeight = world.eye_height.value; Object.assign(photo.places, places); hangPhotographs(pano); hangCards(cards); album.photos = pages.photos;
 
   // where the two models meet; nothing announces them, one walks into them. in: the way one walks through; at: where one comes out, and what one looks at
   const f = D.front_door, v = D.veranda_door, [vx, vy, vz] = v.house.centre.house_xyz, deck = A.outside.veranda.house_xyz;
@@ -299,19 +308,19 @@ function put(area, { x, y, z, yaw, pitch = 0 }, anywhere = false) {
 
 // what is there to be seen: the area one stands in with its marks, or nothing but the photograph
 function lay() {
-  for (const [name, f] of Object.entries(files)) { if (f.root) f.root.visible = f.area === me.area && !photo.full; if (photo.marks[name]) photo.marks[name].visible = !!f.root?.visible && !guest.asleep; }
-  sky.visible = me.area === 'house' && !photo.full; if (photo.full) lid.visible = false; if (card.stakes) card.stakes.visible = !!files.outside.root?.visible && !guest.asleep;
+  for (const [name, f] of Object.entries(files)) { if (f.root) f.root.visible = f.area === me.area && !photo.full; if (photo.marks[name]) photo.marks[name].visible = !!f.root?.visible && mode() === 'museum'; }
+  sky.visible = me.area === 'house' && !photo.full; if (photo.full) lid.visible = false; if (card.marks) card.marks.visible = !!files.outside.root?.visible && mode() === 'museum';
 }
 
 // One file after the other, so that no two are unpacked at once. Fetched ahead, it says nothing; as soon as somebody waits for it, the bar shows.
 let queue = Promise.resolve();
 function load(name, ahead = false) {
-  const f = files[name]; if (!ahead && !f.root) { f.waited = true; progress(...f.state ?? [0, `Fetching ${f.what}`]); }
+  const f = files[name]; if (!ahead && !f.root) { f.waited = true; progress(...f.state ?? [0, () => T('load.fetching', 'Fetching {what}', f)]); }
   return f.loading ??= queue = queue.catch(() => {}).then(async () => {
     try {
       if (name === 'first') sky.material.uniforms.first.value = await skyPicture(world.skyboxes.first.file);       // what its windows look out on
       const m = await model({ ...f, tell: (...state) => { f.state = state; if (f.waited) progress(...state); } }); Object.assign(f, m); shown = []; show(me); lay(); mark(name + 'Ready');
-      if (f.waited) progress(1, '');
+      if (f.waited) progress(1, () => '');
     } catch (e) { f.loading = f.state = null; f.waited = false; throw e; }
   });
 }
@@ -325,6 +334,7 @@ function show({ x, y, z }) {
   if (i === shown[0] && l === shown[1]) return; shown = [i, l];
   const seen = n => !any || !!(l.bits[i * see.bytes + (n >> 3)] >> (n & 7) & 1), any = i >= 0 && l.bits.subarray(i * see.bytes, (i + 1) * see.bytes).some(b => b);
   for (const [name, from] of Object.entries(see.start)) for (const o of files[name].meshes ?? []) if (o.userData.room !== 'leaf') o.visible = seen(from + o.userData.id);
+  if (daily === 'freewalk') for (const o of album.meshes) o.visible = false;       // the bare house: the album is the museum's, not the kitchen's
   lid.visible = false; if (!files.first.root) for (let n = see.start.first; n < see.count && !lid.visible; n++) lid.visible = seen(n);
 }
 // until the first floor is there, a dark ceiling closes the stairwell
@@ -355,7 +365,7 @@ async function pass(door) {
   try {
     for (const f of door.to === 'outside' ? ['outside'] : door.at.z > 1.5 ? ['ground', 'first'] : ['ground']) if (!files[f].root) await load(f);          // one still sees the room one stands in, with a bar below
     await veiled(1, .3); put(door.to, door.at); mark(door.to + 'Entered'); await veiled(0, .45);
-  } catch (e) { $('loading').hidden = true; veil.visible = false; veil.material.uniforms.a.value = 0; say('The other side could not be loaded. Try the door again.', 6, true); console.error(e); }
+  } catch (e) { $('loading').hidden = true; veil.visible = false; veil.material.uniforms.a.value = 0; say(T('fail.door', 'The other side could not be loaded. Try the door again.'), 6, true); console.error(e); }
   busy = false;
 }
 
@@ -388,10 +398,10 @@ function swing(dt) {
 // ---------------------------------------------------------------- the photographs of 15 May 2020, each seen from where it was taken (PHOTOGRAPHS.md)
 
 // spots: the marks, each with its pictures in the order they were taken. near: the one within reach. open: the picture one stands in; full once nothing else is seen;
-// glide 0..1: how far the eye has gone over from the visitor to the camera. kept: the textures of the last picture, until one walks off
-const photo = { spots: [], marks: {}, near: null, spot: null, open: null, going: false, full: false, glide: 0, kept: null, run: 0, sought: 0 };
+// glide 0..1: how far the eye has gone over from the visitor to the camera. kept: the textures of the last picture, until one walks off. places: what is said of each, content/photos.json
+const photo = { places: {}, spots: [], marks: {}, near: null, spot: null, open: null, going: false, full: false, glide: 0, kept: null, run: 0, sought: 0 };
 const MARK_GAP = .95;                                       // photographs taken within this many metres share one ring; N goes round them
-const taken = p => `${+p.date.slice(8)} ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][p.date.slice(5, 7) - 1]} ${p.date.slice(0, 4)}`;
+const taken = p => new Date(p.date).toLocaleDateString(LANG === 'no' ? 'nb-NO' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), placeOf = p => W(photo.places[p.id]?.place) || p.place;       // 15. mai 2020, 15 May 2020
 
 function hangPhotographs({ photographs }) {
   for (const p of photographs) {
@@ -402,22 +412,24 @@ function hangPhotographs({ photographs }) {
     if (s) { s.pictures.push(p); continue; }
     photo.spots.push({ id: p.spot, floor: p.floor, area, x: p.x, y: p.y, z: p.mark_z, at, pictures: [p] });
   }
-  const flat = new THREE.PlaneGeometry(.44, .44).rotateX(-Math.PI / 2), o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), slope = new THREE.Vector3();
+  const flat = new THREE.PlaneGeometry(.44, .44).rotateX(-Math.PI / 2), o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0);
   for (const floor of Object.keys(files)) {
     const here = photo.spots.filter(s => s.floor === floor), m = photo.marks[floor] = new THREE.InstancedMesh(flat.clone(), glow, here.length), grass = new Float32Array(here.length);
     here.forEach((s, i) => {
-      const n = areas[s.area].nav, h = (dx, dy) => n.floor(s.x + dx, s.y + dy, s.z)?.z ?? s.z, e = .2, wild = floor === 'outside' && s.z < -.1;      // in the yard it lies along the slope, a little higher for the grass
-      if (wild) slope.set((h(-e, 0) - h(e, 0)) / (2 * e), 1, (h(0, e) - h(0, -e)) / (2 * e)).normalize(); else slope.copy(up);
-      o.position.set(s.x, s.z + (wild ? .03 : .01), -s.y); o.quaternion.setFromUnitVectors(up, slope); o.updateMatrix(); m.setMatrixAt(i, o.matrix); grass[i] = +wild;
+      const wild = floor === 'outside' && s.z < -.1;        // in the yard it lies along the slope, a little higher for the grass
+      o.position.set(s.x, s.z + (wild ? .03 : .01), -s.y); o.quaternion.setFromUnitVectors(up, wild ? facingUp(s.area, s.x, s.y, s.z) : up); o.updateMatrix(); m.setMatrixAt(i, o.matrix); grass[i] = +wild;
     });
     m.geometry.setAttribute('grass', new THREE.InstancedBufferAttribute(grass, 1));
     m.visible = false; m.renderOrder = 10; scene.add(m);
   }
 }
 
+// which way the ground faces there, for three.js
+function facingUp(area, x, y, z, e = .2) { const h = (dx, dy) => areas[area].nav.floor(x + dx, y + dy, z)?.z ?? z; return new THREE.Vector3((h(-e, 0) - h(e, 0)) / (2 * e), 1, (h(0, e) - h(0, -e)) / (2 * e)).normalize(); }
+
 // the nearest mark within nine tenths of a metre that one could step onto from here: a wall between keeps it silent
 function seek() {
-  let near = null, best = .9; const awake = walking && !guest.asleep;
+  let near = null, best = .9; const awake = walking && mode() === 'museum';       // in the bare house, and in the haunted one, nothing is offered
   if (awake) for (const s of photo.spots) {
     const far = Math.hypot(s.x - me.x, s.y - me.y); if (s.area !== me.area || far > best || Math.abs(me.z - s.z) > .7 || !files[s.floor].root) continue;
     const p = { ...me }; areas[s.area].nav.walk(p, s.at.x - p.x, s.at.y - p.y); if (Math.hypot(p.x - s.at.x, p.y - s.at.y) < .35) { near = s; best = far; }
@@ -425,7 +437,7 @@ function seek() {
   photo.near = near; if (photo.kept && !photo.open && photo.kept.spot !== near) forget();
   radio.near = awake && !!sound.ctx && me.area === 'house' && me.z < 1.5 && Math.hypot(RADIO_AT[0] - me.x, RADIO_AT[1] - me.y) <= RADIO_REACH;
   book.near = awake && me.area === 'house' ? SHELVES.find(s => Math.abs(me.z - s.z) < .9 && Math.hypot(s.x - me.x, s.y - me.y) <= s.reach) ?? null : null;
-  quest.near = awake ? nearest(FINDS) : null; card.near = awake ? nearest(CARDS) : null; album.near = awake ? nearest([ALBUM]) : null;
+  quest.near = awake ? nearest(FINDS) : null; card.near = awake ? nearest(CARDS) : null; album.near = awake && album.photos.length ? nearest([ALBUM]) : null;
   BACK_DOOR.near = awake && atBackDoor(); if (awake && atBackDoor(6)) haunting().catch(e => console.warn(e));
 }
 const away = t => Math.hypot(t.x - me.x, t.y - me.y);
@@ -451,7 +463,7 @@ async function enter(spot, p) {
   const run = ++photo.run, inVR = renderer.xr.isPresenting, eyes = inVR ? ['L', 'R'] : ['L'], next = { spot, id: p.id }, old = photo.kept; busy = photo.going = true;
   const share = {}; let slow = performance.now() + 250;       // only a slow line gets the bar
   try {
-    await Promise.all(eyes.map(async e => { next[e] = old?.id === p.id && old[e] ? old[e] : await develop(p, e, s => { share[e] = s; if (performance.now() > slow) progress(.99 * eyes.reduce((n, e) => n + (share[e] ?? 0), 0) / eyes.length, 'Fetching the photograph'); }); }));
+    await Promise.all(eyes.map(async e => { next[e] = old?.id === p.id && old[e] ? old[e] : await develop(p, e, s => { share[e] = s; if (performance.now() > slow) progress(.99 * eyes.reduce((n, e) => n + (share[e] ?? 0), 0) / eyes.length, () => T('load.photograph', 'Fetching the photograph')); }); }));
     slow = Infinity; $('loading').hidden = true;
     if (run !== photo.run) { for (const e of eyes) if (next[e] !== old?.[e]) { pictures.delete(next[e]); next[e].dispose(); } return; }       // the headset was taken off meanwhile
     if (photo.open) await veiled(1, .15);
@@ -463,7 +475,7 @@ async function enter(spot, p) {
     photo.full = true; lay(); Object.assign(me, p.at, { foot: p.at.z, eye: Math.min(me.eyeHeight, p.at.head - .12) }); speed.x = speed.y = 0;
     if (inVR) { rig.position.y = p.eye_z - camera.position.y; rigUnderHead(p); }
     mark('photographOpened');
-  } catch (e) { $('loading').hidden = true; if (run !== photo.run) return; say('The photograph could not be loaded. Try again.', 5, true); console.error(e); }
+  } catch (e) { $('loading').hidden = true; if (run !== photo.run) return; say(T('fail.photograph', 'The photograph could not be loaded. Try again.'), 5, true); console.error(e); }
   busy = photo.going = false;
 }
 // back into the house: on the mark, looking the way one looked in the picture
@@ -475,10 +487,10 @@ async function leave() {
 }
 function close() { photo.run++; photo.open = photo.spot = null; photo.full = photo.going = false; photo.glide = 0; for (const s of shells) { s.visible = false; s.material.uniforms.a.value = 0; } if (files.ground.root) { shown = []; show(me); lay(); } busy = false; label(); }
 // What there is at hand, the nearest first: a photograph's ring, a shelf, a cupboard with a side quest, a framed card, the album. The round button wears the sign of the first, and Space or a click does
-// it; failing all, the radio or the back door. The first of the rest that is a side quest, a card or the album gets the one small button above it. In the headset only the ring, the radio and the door are offered.
-const KINDS = { quest: { sign: 'find', does: () => openQuest(quest.near.no - 1), says: () => `Open the side quest: ${quest.near.name}` }, card: { sign: 'card', does: () => openCard(card.near), says: () => `Read the card: ${card.near.title}` }, album: { sign: 'album', does: () => openAlbum(), says: () => 'Open the photograph album' } };
+// it; failing all, the radio or the back door. The first of the rest that is a side quest, a card or the album gets the one small button above it. In the headset only the ring, the radio, the door and the card one stands at are offered: the rest are pages the headset cannot show.
+const KINDS = { quest: { sign: 'find', does: () => openQuest(quest.near.no - 1), says: () => T('quests.open', 'Open the side quest: {name}', { name: T(`quest.${quest.near.no}`, quest.near.name) }) }, card: { sign: 'card', does: () => openCard(card.near), says: () => T('card.read', 'Read the card: {title}', { title: W(card.near.title) }) }, album: { sign: 'album', does: () => openAlbum(), says: () => T('album.open', 'Open the photograph album') } };
 function offers(inVR = renderer.xr.isPresenting) {
-  const s = photo.spot ?? photo.near, all = s ? [['photo', away(s)]] : []; if (!inVR) for (const [kind, { near }] of Object.entries({ book, quest, card, album })) if (near) all.push([kind, away(near)]);
+  const s = photo.spot ?? photo.near, all = s ? [['photo', away(s)]] : []; for (const [kind, { near }] of Object.entries({ book, quest, card, album })) if (near && (!inVR || kind === 'card')) all.push([kind, away(near)]);
   return all.sort((a, b) => a[1] - b[1]).map(q => q[0]);
 }
 const offerNow = () => offers()[0] ?? (radio.near ? 'radio' : BACK_DOOR.near ? 'door' : null), offerNext = () => offers().slice(1).find(kind => KINDS[kind]) ?? null;
@@ -493,23 +505,24 @@ function another() { if (busy || !walking || !(photo.spot?.pictures.length > 1))
 // At a mark the round button is the whole prompt, on the page and on the headset's plate; words come only inside a photograph. By the radio, where no ring is near, it carries a loudspeaker; at the back door it is the ring's own sign
 let labelled = '';
 function label() {
-  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, offer = p ? 'photo' : offerNow(), shelf = offer === 'book', thing = KINDS[offer], set = offer === 'radio', gate = offer === 'door', small = p || inVR ? null : KINDS[offerNext()],
-    next = (book.at + 1) % BOOKS, now = `${p?.id} ${s?.id} ${offer} ${small?.sign} ${quest.near?.no} ${card.near?.id} ${!!book.near} ${radio.near} ${book.at} ${radio.on} ${radio.station} ${inVR} ${panel.visible}`; if (now === labelled) return; labelled = now;
-  const many = s?.pictures.length > 1, nth = p && many ? `${s.pictures.indexOf(p) + 1} of ${s.pictures.length}` : '', what = p && `photograph, ${taken(p)}${p.approx ? ', position approximate' : ''}`;
+  const p = photo.open, s = photo.spot ?? photo.near, inVR = renderer.xr.isPresenting, offer = p ? 'photo' : offerNow(), shelf = offer === 'book', thing = KINDS[offer], set = offer === 'radio', gate = offer === 'door', cardOffer = offer === 'card', small = p || inVR ? null : KINDS[offerNext()],
+    next = (book.at + 1) % BOOKS, now = `${LANG} ${p?.id} ${s?.id} ${offer} ${small?.sign} ${quest.near?.no} ${card.near?.id} ${!!book.near} ${radio.near} ${book.at} ${radio.on} ${radio.station} ${inVR} ${panel.visible} ${cardVR.visible}`; if (now === labelled) return; labelled = now;
+  const many = s?.pictures.length > 1, nth = p && many ? T('photo.nth', '{n} of {all}', { n: s.pictures.indexOf(p) + 1, all: s.pictures.length }) : '', what = p && (p.approx ? T('photo.about', 'photograph, {date}, position approximate', { date: taken(p) }) : T('photo.taken', 'photograph, {date}', { date: taken(p) }));
   document.body.classList.toggle('photograph', !!p); $('caption').hidden = !p || inVR; $('shutter').hidden = !p && !offer || inVR; $('shutter').classList.toggle('radio', set); $('shutter').classList.toggle('book', shelf); $('shutter').classList.toggle('on', set && radio.on); $('next').hidden = !p || !many || inVR; $('night').querySelector('kbd').hidden = p && many;       // there N is the next photograph
-  $('station').hidden = !radio.near || !radio.on || inVR || !!p || !!s; $('station').textContent = radio.station + 1; $('station').setAttribute('aria-label', `Next station: ${RADIO[(radio.station + 1) % RADIO.length].name}`);
-  $('volume').hidden = !book.near || inVR || !!p || !!s; $('volume').textContent = next + 1; $('volume').setAttribute('aria-label', `Open volume ${next + 1}: ${BOOK_NAMES[next]}`);
+  $('station').hidden = !radio.near || !radio.on || inVR || !!p || !!s; $('station').textContent = radio.station + 1; $('station').setAttribute('aria-label', T('radio.next', 'Next station: {name}', { name: stationName((radio.station + 1) % RADIO.length) }));
+  $('volume').hidden = !book.near || inVR || !!p || !!s; $('volume').textContent = next + 1; $('volume').setAttribute('aria-label', T('library.volume', 'Open volume {n}: {name}', { n: next + 1, name: T(`volume.${next + 1}`, BOOK_NAMES[next]) }));
   $('second').hidden = !small; $('second').setAttribute('aria-label', small?.says() ?? ''); for (const { sign } of Object.values(KINDS)) { $('shutter').classList.toggle(sign, thing?.sign === sign); $('second').classList.toggle(sign, small?.sign === sign); }
-  $('shutter').setAttribute('aria-label', p ? 'Back to the house' : shelf ? 'Open the library' : thing ? thing.says() : set ? `Turn the radio ${radio.on ? 'off' : 'on'}` : gate ? 'The back door' : `The photograph taken here: ${s?.pictures[0].place}`);
-  if (p) { const [place, about, keys] = $('caption').children; place.textContent = p.place; about.textContent = what + (nth && `, ${nth}`); keys.textContent = `Space: back to the ${me.area === 'house' ? 'house' : 'yard'}${many ? '. N: next photograph' : ''}`; }
-  plate.visible = inVR && (!!s || set || gate) && !panel.visible; if (!plate.visible) return;
+  $('shutter').setAttribute('aria-label', p ? T('house.back', 'Back to the house') : shelf ? T('library.open', 'Open the library') : thing ? thing.says() : set ? radio.on ? T('radio.off', 'Turn the radio off') : T('radio.on', 'Turn the radio on') : gate ? T('door.back', 'The back door') : s ? T('photo.here', 'The photograph taken here: {place}', { place: placeOf(s.pictures[0]) }) : '');
+  if (p) { const [place, about, keys] = $('caption').children; place.textContent = placeOf(p); about.textContent = what + (nth && `, ${nth}`); const back = me.area === 'house' ? T('photo.back.house', 'Space: back to the house') : T('photo.back.yard', 'Space: back to the yard'); keys.textContent = many ? T('photo.keys', '{back}. N: next photograph', { back }) : back; }
+  plate.visible = inVR && (!!s || set || gate || cardOffer) && !panel.visible && !cardVR.visible; if (!plate.visible) return;
   const c = plate.material.map.image.getContext('2d'), words = []; c.clearRect(0, 0, 1024, 256);
   if (p) {
     glass(c, 1024, 256); const line = (text, y, size, ink) => { c.fillStyle = ink; c.textAlign = 'center'; do c.font = `${size}px Georgia, serif`; while (c.measureText(text).width > 960 && --size); c.fillText(text, 512, y); words.push(text); };
-    line(p.place, 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(`Trigger: back${many ? '. A: next photograph' : ''}`, 210, 42, '#e9c98f');
+    line(placeOf(p), 82, 58, '#f4efe6'); line(what + (nth && `, ${nth}`), 146, 42, '#f4efe6'); line(many ? T('photo.triggers', 'Trigger: back. A: next photograph') : T('photo.trigger', 'Trigger: back'), 210, 42, '#e9c98f');
   } else {                                                  // the same sign as #shutter: a ring, or by the radio the loudspeaker, with two waves while it plays
     const round = (x, r, ink, wide, from = 0, to = 7) => { c.beginPath(); c.arc(x, 128, r, from, to); c.fillStyle = c.strokeStyle = ink; c.lineWidth = wide; if (wide) c.stroke(); else c.fill(); };
-    round(512, 118, '#111814cc'); round(512, 118, '#f4efe6', 5); if (!set) { round(512, 66, '#fff2d6', 9); round(512, 22, '#fff2d6'); }
+    round(512, 118, '#111814cc'); round(512, 118, '#f4efe6', 5); if (cardOffer) { c.strokeStyle = '#fff2d6'; c.lineWidth = 7; c.strokeRect(462, 64, 100, 128); c.fillStyle = '#fff2d6'; for (const [y, w] of [[94, 60], [116, 60], [138, 60], [160, 34]]) c.fillRect(482, y, w, 7); }       // the card sign, as on the page's round button
+    else if (!set) { round(512, 66, '#fff2d6', 9); round(512, 22, '#fff2d6'); }
     else { c.beginPath(); for (const [x, y] of [[452, 106], [476, 106], [512, 72], [512, 184], [476, 150], [452, 150]]) c.lineTo(x, y); c.fillStyle = '#fff2d6'; c.fill(); if (radio.on) for (const r of [32, 60]) round(516, r, '#fff2d6', 9, -.85, .85); }
   }
   plate.userData.words = words.join(' / ');
@@ -525,7 +538,21 @@ $('shutter').addEventListener('click', () => { shutMenu(); toggle(); canvas.focu
 $('station').addEventListener('click', () => { shutMenu(); if (radio.near) pick((radio.station + 1) % RADIO.length); canvas.focus(); }); $('volume').addEventListener('click', () => { shutMenu(); if (book.near) openBook(book.at + 1); canvas.focus(); });
 $('second').addEventListener('click', () => { if (!busy) KINDS[offerNext()]?.does(); });
 
-// ---------------------------------------------------------------- the one menu: night, old time, the family tree, sound (MENU.md)
+// ---------------------------------------------------------------- the three modes (MODES.md)
+
+// museum: everything there is; freewalk: the bare house, one walks and looks, and nothing in it is a museum's; haunting: the haunted night, which is begun at the back door and named nowhere. The first two are the visitor's
+// own choice, the menu's row, and the browser remembers it. Freewalk leaves the looks, the sound of the house, the tongue and the way home; what the museum offers is not hidden there but never sought (seek),
+// so that no key, no button and no trigger finds anything to open.
+let daily = 'museum'; try { if (localStorage.getItem('venset:mode') === 'freewalk') daily = 'freewalk'; } catch { /* then it is the museum */ }
+const mode = () => guest.asleep ? 'haunting' : daily, otherMode = () => daily === 'museum' ? 'freewalk' : 'museum', modeName = m => m === 'museum' ? T('menu.museum', 'Museum') : T('menu.freewalk', 'Freewalk');
+function wearMode() { document.body.classList.toggle('freewalk', daily === 'freewalk'); $('mode').firstElementChild.dataset.t = `menu.${otherMode()}`; $('mode').firstElementChild.textContent = modeName(otherMode()); }       // the row bears the name of the one it leads to, like the tongue's; what else the page says and shows in either goes by the body's class (style.css)
+function turnMode() {
+  if (busy || guest.asleep) return; daily = otherMode(); try { localStorage.setItem('venset:mode', daily); } catch { /* then only as long as the page is open */ }
+  if (daily === 'freewalk') { if (radio.on) tune(false); shutCardVR(); if (photo.open) leave(); }
+  shown = []; show(me); lay(); seek(); label(); wearMode(); aimed = -1; if (panel.visible) paint();
+}
+
+// ---------------------------------------------------------------- the one menu: night, old time, the family tree, sound, museum or freewalk, the other tongue (MENU.md)
 
 // Everything the page offers while one walks lies behind the three lines at the upper right. The keys N, O and T do the same at any time, menu or not;
 // S only while the menu is open, for otherwise it walks backwards.
@@ -537,13 +564,13 @@ const freeMouse = () => { mouseHeld = locked(); if (mouseHeld) { ours = true; do
 function openMenu() { if (!walking || !choices.hidden || laid() || renderer.xr.isPresenting) return; freeMouse(); choices.hidden = false; lines.setAttribute('aria-expanded', true); }
 function shutMenu(back = true) { if (choices.hidden) return; choices.hidden = true; lines.setAttribute('aria-expanded', false); if (back) { canvas.focus(); if (mouseHeld) lock(); } }       // back: the mouse looks round again if it did before
 const turnMenu = () => { if (renderer.xr.isPresenting) summon(); else if (choices.hidden) openMenu(); else shutMenu(); };
-const CHOICES = [['night', 'Night', () => wearOr('night')], ['old', 'Old time', () => wearOr('old')], ['family', 'Family tree', openTree], ['sound', 'Sound', () => hush()]];       // the same four on the page and in the headset
+const CHOICES = [['night', () => T('menu.night', 'Night'), () => wearOr('night')], ['old', () => T('menu.old', 'Old time'), () => wearOr('old')], ['family', () => T('menu.family', 'Family tree'), openTree], ['sound', () => T('menu.sound', 'Sound'), () => hush()], ['mode', () => modeName(otherMode()), turnMode], ['language', () => T('tongue.other', LANG === 'no' ? 'English' : 'Norsk'), () => speak(other())]];       // the same six on the page and in the headset; the last two bear the name of what they lead to
 lines.addEventListener('click', e => { turnMenu(); if (e.detail) canvas.focus(); });      // detail 0: pressed by the keyboard, which then goes on to the choices with Tab
-for (const [id, , act] of CHOICES) $(id).addEventListener('click', e => { act(); if (e.detail && !treeBox.open) canvas.focus(); });
+wearMode(); for (const [id, , act] of CHOICES) $(id).addEventListener('click', e => { act(); if (e.detail && !treeBox.open) canvas.focus(); });
 
-// The headset cannot see the page, so there the four choices (in the haunted night its two) are rows on a panel, one metre before the visitor when X calls it. Panel and pointer hang on the
+// The headset cannot see the page, so there the six choices (in freewalk five, for the family tree is the museum's; in the haunted night its two) are rows on a panel, one metre before the visitor when X calls it. Panel and pointer hang on the
 // rig, in the metres of the real room: they come along when the stick walks or turns, and stay in their place when the head moves.
-const ROW = 230, EDGE = 26, PANEL = { w: 1024, h: CHOICES.length * (ROW + EDGE) + EDGE }, WIDE = .52, offered = () => guest.choices ?? CHOICES, above = () => (CHOICES.length - offered().length) * (ROW + EDGE) / 2, rows = () => offered().map((_, i) => above() + EDGE + i * (ROW + EDGE));       // the picture of the panel in pixels, its breadth in metres
+const ROW = 190, EDGE = 26, PANEL = { w: 1024, h: CHOICES.length * (ROW + EDGE) + EDGE }, WIDE = .52, offered = () => guest.choices ?? (daily === 'freewalk' ? CHOICES.filter(([id]) => id !== 'family') : CHOICES), above = () => (CHOICES.length - offered().length) * (ROW + EDGE) / 2, rows = () => offered().map((_, i) => above() + EDGE + i * (ROW + EDGE));       // the picture of the panel in pixels, its breadth in metres
 const panel = new THREE.Mesh(new THREE.PlaneGeometry(WIDE, WIDE * PANEL.h / PANEL.w), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: PANEL.w, height: PANEL.h })), transparent: true, depthTest: false, depthWrite: false })));
 panel.material.map.colorSpace = THREE.SRGBColorSpace; panel.rotation.order = 'YXZ'; panel.renderOrder = 1700; panel.visible = false; panel.frustumCulled = false; rig.add(panel);
 const beam = new THREE.Mesh(new THREE.CylinderGeometry(.0022, .0012, 1, 8).rotateX(Math.PI / 2).translate(0, 0, -.5), graded(new THREE.MeshBasicMaterial({ color: 0xfff2d6, transparent: true, opacity: .75, depthTest: false, depthWrite: false })));       // one metre along -z, drawn out to where it ends
@@ -553,14 +580,14 @@ function paint() {
   const c = panel.material.map.image.getContext('2d'); c.clearRect(0, 0, PANEL.w, PANEL.h); c.save(); c.translate(0, above()); glass(c, PANEL.w, PANEL.h - 2 * above()); c.restore(); c.textBaseline = 'middle'; const at = rows();
   offered().forEach(([id, name], i) => {
     const y = at[i], on = id === 'sound' ? sound.on : id === mood.name, lit = i === aimed; c.beginPath(); c.roundRect(EDGE, y, PANEL.w - 2 * EDGE, ROW, 14); c.fillStyle = on ? lit ? '#fff9e8' : '#f3e8cd' : lit ? '#5d6b62' : '#1c2620'; c.fill(); c.lineWidth = 3; c.strokeStyle = on ? '#b89b62' : '#f4efe666'; c.stroke(); if (lit) { c.beginPath(); c.roundRect(EDGE + 13, y + 13, PANEL.w - 2 * EDGE - 26, ROW - 26, 8); c.lineWidth = 9; c.strokeStyle = on ? '#a8362a' : '#e9a94f'; c.stroke(); }       // a line inside the row, plain at night too
-    c.fillStyle = on ? '#3a2618' : '#f4efe6'; c.textAlign = 'left'; c.font = '92px Georgia, serif'; c.fillText(name, 84, y + ROW / 2 + 4); c.textAlign = 'right'; c.font = '50px Georgia, serif'; c.fillText(id === 'family' ? 'leaves VR' : on ? 'on' : '', PANEL.w - 84, y + ROW / 2 + 6);
+    c.fillStyle = on ? '#3a2618' : '#f4efe6'; c.textAlign = 'left'; c.font = '92px Georgia, serif'; c.fillText(name(), 84, y + ROW / 2 + 4); c.textAlign = 'right'; c.font = '50px Georgia, serif'; c.fillText(id === 'family' ? T('menu.leaves', 'leaves VR') : on ? T('menu.on', 'on') : '', PANEL.w - 84, y + ROW / 2 + 6);
   });
   panel.material.map.needsUpdate = true;
 }
 // X: before the eyes, a little below them and tilted up to them; X again, B or Y: away
 function summon(on = !panel.visible) {
-  if (on === panel.visible) return; panel.visible = on; aimed = -1; beam.visible = dot.visible = false; label(); if (!on) return;
-  const h = camera.position, a = Math.atan2(-vr.way.x, -vr.way.z); panel.position.set(h.x - Math.sin(a), h.y - .16, h.z - Math.cos(a)); panel.rotation.set(-.16, a, 0); panel.updateMatrix(); paint();
+  if (on === panel.visible) return; if (on) shutCardVR(); panel.visible = on; aimed = -1; beam.visible = dot.visible = false; label(); if (!on) return;
+  placeInFront(panel); paint();
 }
 // the aim of the right hand, met with the panel in the panel's own measure
 const aim = { from: new THREE.Vector3(), way: new THREE.Vector3(), back: new THREE.Matrix4() };
@@ -577,28 +604,63 @@ function meet(from, turned, reached = () => {}) {           // the row a ray fal
 }
 function press(source) { if ((source.handedness === 'right' || gazed) && aimed >= 0) offered()[aimed][2](); }       // the trigger, while the panel is there
 
+// The card in the headset: the same few lines, on parchment a metre before the eyes where the menu panel stands. The trigger reads the card one stands at (offers gives it only there) and puts it away
+// again; B or Y puts it away too, and the stick does not walk while it is there. Its pictures, if it has any, are fetched when it is opened and drawn under the words when they come.
+const cardVR = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), graded(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 })), transparent: true, depthTest: false, depthWrite: false })));
+cardVR.material.map.colorSpace = THREE.SRGBColorSpace; cardVR.rotation.order = 'YXZ'; cardVR.renderOrder = 1700; cardVR.visible = false; cardVR.frustumCulled = false; rig.add(cardVR);
+let cardAt = null, cardImgs = [];                            // the card last read here, and its pictures while they load
+const CARD_W = 1024, CARD_WIDE = .62, CARD_PAD = 56, CARD_T = 64, CARD_B = 46, CARD_S = 34;      // its picture in pixels, its breadth in metres, the sizes of its three sorts of letters
+function placeInFront(mesh) { const h = camera.position, a = Math.atan2(-vr.way.x, -vr.way.z); mesh.position.set(h.x - Math.sin(a), h.y - .16, h.z - Math.cos(a)); mesh.rotation.set(-.16, a, 0); mesh.updateMatrix(); }
+function wrapLines(c, text, width) { const lines = []; for (const para of text.split(/\n+/)) { let line = ''; for (const word of para.split(/\s+/).filter(Boolean)) { const next = line ? line + ' ' + word : word; if (line && c.measureText(next).width > width) { lines.push(line); line = word; } else line = next; } if (line) lines.push(line); lines.push(null); } if (lines.length && lines.at(-1) === null) lines.pop(); return lines; }
+function drawCardVR() {
+  const cv = cardVR.material.map.image, c = cv.getContext('2d'), find = CARDS.find(q => q.id === cardAt); if (!find) return;
+  const room = CARD_W - 2 * CARD_PAD;
+  cv.height = 1024; c.font = `600 ${CARD_T}px Georgia, serif`; const title = wrapLines(c, W(find.title), room);
+  c.font = `${CARD_B}px Georgia, serif`; const body = wrapLines(c, W(find.text), room);
+  c.font = `italic ${CARD_S}px Georgia, serif`; const source = find.source ? wrapLines(c, W(find.source), room) : [];
+  const TH = 76, BH = 64, SH = 48, pics = cardImgs.filter(q => q.complete && q.naturalWidth), picH = pics.reduce((s, q) => s + Math.round(q.naturalHeight * room / q.naturalWidth) + 26, 0);
+  const h = CARD_PAD * 2 + title.length * TH + 22 + body.reduce((s, l) => s + (l ? BH : 16), 0) + (source.length ? 24 + source.length * SH : 0) + picH;
+  cv.height = Math.max(320, Math.round(h / 4) * 4); c.clearRect(0, 0, CARD_W, cv.height);
+  const g = c.createRadialGradient(CARD_W / 2, cv.height * .4, 60, CARD_W / 2, cv.height * .4, Math.max(CARD_W, cv.height) * .75); g.addColorStop(0, '#f8f0dc'); g.addColorStop(.75, '#efe3c8'); g.addColorStop(1, '#e6d6b2');
+  c.fillStyle = g; c.fillRect(0, 0, CARD_W, cv.height); c.strokeStyle = '#a07838'; c.lineWidth = 10; c.strokeRect(20, 20, CARD_W - 40, cv.height - 40); c.lineWidth = 4; c.strokeRect(32, 32, CARD_W - 64, cv.height - 64);
+  let y = CARD_PAD + 8; c.textBaseline = 'middle'; c.fillStyle = '#3a2618'; c.textAlign = 'center'; c.font = `600 ${CARD_T}px Georgia, serif`;
+  for (const l of title) { c.fillText(l, CARD_W / 2, y + TH / 2); y += TH; }
+  y += 22; c.textAlign = 'left'; c.fillStyle = '#241a12'; c.font = `${CARD_B}px Georgia, serif`;
+  for (const l of body) { if (l) c.fillText(l, CARD_PAD, y + BH / 2); y += l ? BH : 16; }
+  if (source.length) { y += 24; c.fillStyle = '#75695a'; c.font = `italic ${CARD_S}px Georgia, serif`; for (const l of source) { c.fillText(l, CARD_PAD, y + SH / 2); y += SH; } }
+  for (const q of pics) { const ph = Math.round(q.naturalHeight * room / q.naturalWidth); c.drawImage(q, CARD_PAD, y, room, ph); y += ph + 26; }
+  cardVR.geometry.dispose(); cardVR.geometry = new THREE.PlaneGeometry(CARD_WIDE, CARD_WIDE * cv.height / CARD_W);
+  cardVR.userData.words = [W(find.title), W(find.text), W(find.source)].join(' / '); cardVR.material.map.dispose(); cardVR.material.map.needsUpdate = true;       // dispose: it is taller once its pictures have come, and a texture on the graphics card keeps the size it was made with
+}
+function readCardVR(one) {
+  cardAt = one.id; cardImgs = (one.pictures ?? []).map(src => { const i = new Image(); i.onload = () => { if (cardAt === one.id) drawCardVR(); }; i.src = src; return i; });
+  if (panel.visible) summon(false);
+  drawCardVR(); placeInFront(cardVR); cardVR.visible = true; cardVR.userData.card = one.id; label();
+}
+function shutCardVR() { if (!cardVR.visible) return; cardVR.visible = false; cardAt = null; cardVR.userData.card = ''; label(); }
+
 // ---------------------------------------------------------------- the family tree
 
 // A page of its own, family-tree.html (made in venset-research/family-tree, brought here by scripts/pack.sh), laid over the house from wherever one stands. The
 // house waits behind it just as it was, an open photograph too, and the page is kept for the next time. A headset cannot show it: there the visit in VR ends first.
 const treeBox = $('treebox'), treePage = treeBox.querySelector('iframe');
 function openTree() {
-  if (!walking || busy || laid()) return; if (renderer.xr.isPresenting) { vr.tree = true; mouseHeld = false; renderer.xr.getSession().end(); return; }
+  if (!walking || busy || laid() || mode() !== 'museum') return; if (renderer.xr.isPresenting) { vr.tree = true; mouseHeld = false; renderer.xr.getSession().end(); return; }
   if (choices.hidden) freeMouse(); else shutMenu(false); showTree();      // an open menu has let the mouse go already, and knows whether it was held
 }
 function showTree() {
   keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
-  if (!treePage.hasAttribute('src')) treePage.src = 'family-tree.html?embed=1';
+  if (!treePage.hasAttribute('src')) treePage.src = `family-tree.html?embed=1&lang=${LANG}`;
   treeBox.showModal();
 }
 $('treeback').addEventListener('click', () => { treeBox.close(); if (mouseHeld) lock(); });
-treeBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+treeBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say(T('look.again', 'Click to look with the mouse again'), 4); });
 addEventListener('message', e => { if (e.source === treePage.contentWindow && e.data === 'venset:close-tree') treeBox.close(); });      // Esc, pressed inside the page
 
 // ---------------------------------------------------------------- the library on the shelves
 
-// Five volumes, a page of its own, volumes.html, laid over the house from either shelf. It is made by library/build_library.py in venset-research and put here by
-// scripts/pack.sh; LIBRARY.md has the shelves and the keys. 1-5 choose a volume there; the round button at the shelf opens the one last read, and the small button
+// Five volumes, a page of its own, volumes.html, laid over the house from either shelf. It is made by scripts/build_library.py from content/library,
+// in both tongues; LIBRARY.md has the shelves and the keys. 1-5 choose a volume there; the round button at the shelf opens the one last read, and the small button
 // above it, like the keys, each time opens the next. The page says which volume it went to so that the two stay of one mind.
 const bookBox = $('bookbox'), bookPage = bookBox.querySelector('iframe');
 function showBook(n) { n = (n + BOOKS) % BOOKS; book.at = n; if (bookPage.contentWindow) bookPage.contentWindow.postMessage({ book: n }, '*'); label(); }
@@ -607,12 +669,12 @@ function openBook(n = book.at < 0 ? 0 : book.at) {
   if (choices.hidden) freeMouse(); else shutMenu(false);      // as the family tree is opened
   keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
   n = (n + BOOKS) % BOOKS; book.at = n;
-  if (!bookPage.hasAttribute('src')) bookPage.src = `volumes.html?embed=1&v=${n + 1}`;
+  if (!bookPage.hasAttribute('src')) bookPage.src = `volumes.html?embed=1&v=${n + 1}&lang=${LANG}`;
   else bookPage.contentWindow.postMessage({ book: n }, '*');
   bookBox.showModal(); label();
 }
 $('bookback').addEventListener('click', () => { bookBox.close(); if (mouseHeld) lock(); });
-bookBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+bookBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say(T('look.again', 'Click to look with the mouse again'), 4); });
 addEventListener('message', e => {
   if (e.source !== bookPage.contentWindow) return;
   if (e.data === 'venset:close-book') bookBox.close();
@@ -622,7 +684,7 @@ addEventListener('message', e => {
 
 // ---------------------------------------------------------------- the side quests
 
-// Six stories, a page of its own, sidequests.html, laid over the house from the cupboard each is found at (FINDS). It is made by sidequests/build_sidequests.py in venset-research and put here by scripts/pack.sh; SIDEQUESTS.md has the places and
+// Six stories, a page of its own, sidequests.html, laid over the house from the cupboard each is found at (FINDS). It is made by scripts/build_sidequests.py from content/sidequests, in both tongues; SIDEQUESTS.md has the places and
 // the keys. Laid over the house, the page shows only the quest that was found: there are no tabs, and the digits and arrows do nothing there.
 const questBox = $('questbox'), questPage = questBox.querySelector('iframe');
 function openQuest(n) {
@@ -630,12 +692,12 @@ function openQuest(n) {
   if (choices.hidden) freeMouse(); else shutMenu(false);      // as the family tree and the library are opened
   keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
   n = Math.max(0, Math.min(FINDS.length - 1, n)); quest.at = n;
-  if (!questPage.hasAttribute('src')) questPage.src = `sidequests.html?embed=1&q=${n + 1}`;
+  if (!questPage.hasAttribute('src')) questPage.src = `sidequests.html?embed=1&q=${n + 1}&lang=${LANG}`;
   else questPage.contentWindow.postMessage({ quest: n }, '*');
   questBox.showModal(); label();
 }
 $('questback').addEventListener('click', () => { questBox.close(); if (mouseHeld) lock(); });
-questBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+questBox.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say(T('look.again', 'Click to look with the mouse again'), 4); });
 addEventListener('message', e => {
   if (e.source !== questPage.contentWindow) return;
   if (e.data === 'venset:close-quest') questBox.close();
@@ -645,28 +707,40 @@ addEventListener('message', e => {
 // ---------------------------------------------------------------- the framed cards, and the album on the kitchen table
 
 // A card is a few lines about the spot one stands on (CARDS), on parchment in a frame, laid before the house and not over it. Esc, a click beside it or its button puts it away.
-const cardBox = $('cardbox');
+const cardBox = $('cardbox'), write = c => { $('cardtitle').textContent = W(c.title); $('cardtext').textContent = W(c.text); $('cardsource').textContent = W(c.source); };
 function setDown() {                                        // as the family tree, the library and the side quests are opened
   if (choices.hidden) freeMouse(); else shutMenu(false); keys.clear(); stick.x = stick.y = speed.x = speed.y = 0; knob.style.transform = '';
 }
 function openCard(c) {
-  if (!walking || busy || laid() || photo.open || guest.asleep || renderer.xr.isPresenting) return; setDown(); card.at = c.id;
-  $('cardtitle').textContent = c.title; $('cardtext').textContent = c.text; $('cardsource').textContent = c.source;
+  if (!walking || busy || laid() || photo.open || guest.asleep) return;
+  if (renderer.xr.isPresenting) { readCardVR(c); return; }            // the headset has its own card, a metre before the eyes (readCardVR)
+  setDown(); card.at = c.id;
+  write(c);
   $('cardpictures').replaceChildren(...(c.pictures ?? []).map(src => { const i = new Image(); i.alt = ''; i.onerror = () => i.remove(); i.src = src; return i; }));       // fetched now and not before; one that is missing is left out
   cardBox.showModal(); cardBox.scrollTop = 0;
 }
 const putAway = box => { box.close(); if (mouseHeld) lock(); };
 $('cardback').addEventListener('click', () => putAway(cardBox)); cardBox.addEventListener('click', e => { if (e.target === cardBox) putAway(cardBox); });      // the dialog itself is only hit beside the card
-// The album: a page of its own, album.html, with eleven family photographs and no words. It opens at the first each time, for nothing on it says where one is.
+// The album: a page of its own, album.html, with the family photographs of content/album.json in their order, and under each its caption if it has one. It opens at the first each time, for nothing on it says where one is.
 const albumBox = $('albumbox'), albumPage = albumBox.querySelector('iframe');
 function openAlbum() {
   if (!walking || busy || laid() || photo.open || guest.asleep || renderer.xr.isPresenting) return; setDown();
-  if (!albumPage.hasAttribute('src')) albumPage.src = 'album.html?embed=1'; else albumPage.contentWindow.postMessage({ photograph: 0 }, '*');
+  if (!albumPage.hasAttribute('src')) albumPage.src = `album.html?embed=1&lang=${LANG}`; else albumPage.contentWindow.postMessage({ photograph: 0 }, '*');
   albumBox.showModal(); albumPage.focus();
 }
 $('albumback').addEventListener('click', () => putAway(albumBox));
-for (const box of [cardBox, albumBox]) box.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say('Click to look with the mouse again', 4); });
+for (const box of [cardBox, albumBox]) box.addEventListener('close', () => { (walking ? canvas : vrButton).focus(); if (mouseHeld) say(T('look.again', 'Click to look with the mouse again'), 4); });
 addEventListener('message', e => { if (e.source === albumPage.contentWindow && e.data === 'venset:close-album') albumBox.close(); });      // Esc, pressed inside the page
+
+// ---------------------------------------------------------------- the two tongues (CONTENT.md)
+
+// The visitor has chosen the other one, in the menu or on the start page. What stands in index.html words.js has changed already; here is what app.js has said since. The pages that lie over the house are told as well, open or not: an
+// open one stays open where it was, and says the same in the other tongue. (The menu cannot be reached under them; it is so for whoever calls speak() some other way.)
+onSpeak(lang => {
+  label(); if (panel.visible) paint(); $('hint').classList.remove('on'); $('hint').textContent = ''; if (telling[1] && telling[0].closest('.failed') === null) telling[0].textContent = telling[1]();
+  if (cardBox.open) write(CARDS.find(c => c.id === card.at)); if (cardVR.visible) drawCardVR(); for (const page of [treePage, bookPage, questPage, albumPage]) if (page.hasAttribute('src')) page.contentWindow.postMessage({ lang }, '*');
+});
+$('tongue').addEventListener('click', () => speak(other()));
 
 // ---------------------------------------------------------------- what one hears: steps, boards that creak, the radio, the wall clock (AUDIO.md)
 
@@ -695,7 +769,7 @@ const RADIO = [
   { name: 'Martha', tracks: [{ file: '04-martha.mp3', gain: .8 }] },
   { name: 'The children', tracks: [{ file: '05-the-children.mp3', gain: .8 }] },
   { name: 'Between stations', loop: true, tracks: [{ file: 'radio_static_loop.mp3', gain: .6 }] },
-];
+], stationName = i => T(`station.${i + 1}`, RADIO[i].name);
 // The five volumes on the shelves, at the middle of living.Bookshelf and of storage.Bookcase in the light model, in house metres; reach: how near a visitor must stand (LIBRARY.md).
 const SHELVES = [{ name: 'living room', x: -5.23, y: -3.96, z: 0, reach: 1.25 }, { name: 'storage bedroom', x: -4.37, y: -.86, z: 2.26, reach: 1.25 }];
 const BOOK_NAMES = ['Venset: the place', 'Brateng: the farm', 'Trygve', 'Martha', 'The children'], BOOKS = BOOK_NAMES.length;
@@ -711,18 +785,18 @@ const FINDS = [
   { no: 6, name: 'Oluf and Fina', x: -5.55, y: -.35, z: .125, reach: .9 },                 // living.Display_cabinet, glass doors, the ships on top
 ];
 const quest = { near: null, at: -1 };           // near: the cupboard one stands before; at: the side quest last opened, -1 before any
-// The framed cards: a few lines each, about the very spot. They are content and not code: content/cards.json, with their pictures in content/cards/<id>/ (CARDS.md), written by hand or with the desk
+// The framed cards: a few lines each, about the very spot, title, text and source in both tongues. They are content and not code: content/cards.json, with their pictures in content/cards/<id>/ (CARDS.md), written by hand or with the desk
 // editor (EDITOR.md). area: house or outside; reach: how near a visitor must stand; letter: the owner's mark on the plan of the yard, or null.
 const CARDS = [];
-const card = { near: null, at: null, stakes: null };         // near: the card one stands at; at: the id of the one last read; stakes: their marks in the yard (stakes.js)
+const card = { near: null, at: null, marks: null };          // near: the card one stands at; at: the id of the one last read; marks: the rings of light on the ground of the yard (marks.js)
 function hangCards({ cards }) {
   for (const c of cards) { c.at = areas[c.area]?.nav.stand(c.x, c.y, c.z); if (c.at) CARDS.push(c); else console.warn(`no room to stand at the card ${c.id}`); }
   const yard = CARDS.filter(c => c.area === 'outside'); if (!yard.length) return;
-  card.stakes = makeStakes(yard.map(c => ({ x: c.x, y: c.y, z: areas.outside.nav.floor(c.x, c.y, c.z)?.z ?? c.z })), graded, SHARP); scene.add(card.stakes); const { map } = card.stakes.material; pictures.set(map, { bytes: map.image.width ** 2 * 4 * 4 / 3, format: 'stakes' });
+  card.marks = makeMarks(yard.map(c => { const { x, y } = c, z = areas.outside.nav.floor(x, y, c.z)?.z ?? c.z; return { x, y, z, up: facingUp('outside', x, y, z) }; }), graded, glow.uniforms.breath); scene.add(card.marks);
 }
 // The photograph album on the kitchen table (album.js): its middle, the floor, the height of the table's top (kitchen.Table_top), and how far it is turned from the table's edge, so that whoever comes in from the hall can read it.
 const ALBUM = { x: 2.77, y: -.8, z: .005, top: .735, turn: -12 * RAD, reach: .95, open: true };
-const album = { near: null, meshes: [] };
+const album = { near: null, meshes: [], photos: [] };          // photos: content/album.json, in the order they are shown
 function layAlbum() {                           // it is seen from wherever the table is (nav/see.json), so it goes by the table's own number
   const { root, meshes } = files.ground, { id } = meshes.find(o => o.name === 'kitchenatlas_0').userData; album.meshes = makeAlbum(ALBUM, graded, SHARP);
   for (const o of album.meshes) { o.userData = { room: 'kitchen', id }; o.matrixAutoUpdate = false; root.add(o); meshes.push(o); renderer.initTexture(o.material.map); pictures.set(o.material.map, { bytes: o.material.map.image.width ** 2 * 4 * 4 / 3, format: 'album' }); } shown = []; show(me);
@@ -755,7 +829,7 @@ function wake() {
     if (!radio.on) return; const st = RADIO[radio.station];
     if (st.tracks.length > 1) spin(radio.track + 1).catch(broken);
     else if (st.loop) spin(0).catch(broken);
-    else { tune(false); say('The programme has ended. The radio falls silent.', 5); }       // a volume read aloud is not played again
+    else { tune(false); say(T('radio.ended', 'The programme has ended. The radio falls silent.'), 5); }       // a volume read aloud is not played again
   });
   el.addEventListener('timeupdate', () => { const { tracks } = RADIO[radio.station]; if (tracks.length > 1 && el.duration - el.currentTime < 30) record(tracks[(radio.track + 1) % tracks.length].file).catch(() => {}); });
 }
@@ -817,7 +891,7 @@ async function spin(n, midway = false) {
   if (midway) { await new Promise((ready, no) => { el.onloadedmetadata = ready; el.onerror = () => no(new Error('not a record')); }); if (run !== radio.run) return; el.currentTime = Math.random() * Math.max(0, el.duration - 20); }
   await el.play();
 }
-const broken = e => { radio.on = false; label(); say('The radio is silent: its record could not be fetched. Try again.', 5, true); console.error(e); };
+const broken = e => { radio.on = false; label(); say(T('fail.radio', 'The radio is silent: its record could not be fetched. Try again.'), 5, true); console.error(e); };
 // on: a station is caught somewhere in its first record; a programme read aloud begins at its beginning. Without a station, the waltzes.
 // loud, swell: how far the knob is turned, and the seconds that takes; by hand always the whole way (the haunted night has it play very faintly by itself)
 async function tune(on = !radio.on, station = 0, loud = 1, swell = on ? .3 : .25) {
@@ -827,7 +901,7 @@ async function tune(on = !radio.on, station = 0, loud = 1, swell = on ? .3 : .25
   radio.station = station; radio.knob.gain.cancelScheduledValues(0); radio.knob.gain.value = 0;
   try { await spin(0, !!RADIO[station].midway); if (run === radio.run) fade(radio.knob.gain, loud, swell); } catch (e) { if (run === radio.run) broken(e); }
 }
-function pick(i) { if (i < 0 || i >= RADIO.length) return; tune(true, i); say(`Station ${i + 1}: ${RADIO[i].name}`, 3); }       // a key 1-7 or the small button by the set
+function pick(i) { if (i < 0 || i >= RADIO.length) return; tune(true, i); say(T('radio.station', 'Station {n}: {name}', { n: i + 1, name: stationName(i) }), 3); }       // a key 1-7 or the small button by the set
 document.addEventListener('visibilitychange', () => { clockwork(); if (!radio.on || renderer.xr.isPresenting) return; if (document.hidden) radio.el.pause(); else radio.el.play().catch(() => {}); });       // it does not play on behind another page
 
 // ---------------------------------------------------------------- hands: keys, mouse, touch, thumbsticks
@@ -879,7 +953,7 @@ addEventListener('blur', () => keys.clear());
 
 function look(dx, dy, k) { me.yaw -= dx * k; me.pitch = THREE.MathUtils.clamp(me.pitch - dy * k, -85 * RAD, 85 * RAD); }
 const locked = () => document.pointerLockElement === canvas;
-async function lock() { if (matchMedia('(pointer: fine)').matches) try { await canvas.requestPointerLock(); } catch { say('Drag to look round', 5); } }
+async function lock() { if (matchMedia('(pointer: fine)').matches) try { await canvas.requestPointerLock(); } catch { say(T('look.drag', 'Drag to look round'), 5); } }
 let drag = null, freed = -1e4;                              // when the visitor last freed the mouse
 canvas.addEventListener('pointerdown', e => {
   if (walking && guest.asleep && locked()) { guest.touch(innerWidth / 2, innerHeight / 2); return; }
@@ -897,7 +971,7 @@ const letGo = e => { if (drag?.id !== e.pointerId) return; const click = drag.fa
 canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
 document.addEventListener('pointerlockchange', () => {
   if (locked()) return; if (ours) { ours = false; return; }                        // let go for the menu or the family tree: nothing else changes
-  freed = performance.now(); if (laid()) return; if (document.hasFocus()) leave(); if (walking) say('Drag to look, or click to look with the mouse again', 4);
+  freed = performance.now(); if (laid()) return; if (document.hasFocus()) leave(); if (walking) say(T('look.either', 'Drag to look, or click to look with the mouse again'), 4);
 });
 
 const ring = $('stick'), knob = ring.firstElementChild;
@@ -919,10 +993,10 @@ async function askVR() {
     wake();
     try {
       const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'] });
-      s.addEventListener('selectstart', e => { if (guest.still) guest.goOn(); else if (panel.visible) press(e.inputSource); else toggle(); });       // the trigger of either hand, or a pinch; with the menu there, the right one chooses
-      s.addEventListener('end', () => { if (guest.still) guest.goOn(); if (photo.open || photo.going) close(); if (radio.on) tune(false); summon(false); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); if (vr.tree) { vr.tree = false; setTimeout(showTree); } });       // the family tree was chosen: it lies on the page when the headset comes off
+      s.addEventListener('selectstart', e => { if (guest.still) guest.goOn(); else if (cardVR.visible) shutCardVR(); else if (panel.visible) press(e.inputSource); else toggle(); });       // the trigger of either hand, or a pinch; with the menu there, the right one chooses, and with a card read it puts it away
+      s.addEventListener('end', () => { if (guest.still) guest.goOn(); if (photo.open || photo.going) close(); if (radio.on) tune(false); summon(false); shutCardVR(); plate.visible = false; labelled = ''; rig.rotation.y = 0; camera.position.set(0, 0, 0); camera.quaternion.identity(); walking = false; start.classList.remove('gone'); resize(); if (vr.tree) { vr.tree = false; setTimeout(showTree); } });       // the family tree was chosen: it lies on the page when the headset comes off
       vr.wait = 3; await renderer.xr.setSession(s); walking = true; start.classList.add('gone');
-    } catch (e) { progress(1, 'The headset did not answer. Try again.'); console.error(e); }
+    } catch (e) { progress(1, () => T('fail.headset', 'The headset did not answer. Try again.')); console.error(e); }
   });
 }
 // the headset moves the camera inside the rig; the rig follows walking and turning. Returns the push of the left thumbstick
@@ -937,7 +1011,7 @@ function headset() {
   for (const i of renderer.xr.getSession().inputSources) {
     if (i.handedness === 'right') right = i; const a = i.gamepad?.axes; if (!a) continue;
     const ax = a[2] ?? a[0] ?? 0, ay = a[3] ?? a[1] ?? 0;
-    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.called) summon(); vr.called = b; }       // X: the menu
+    if (i.handedness === 'left') { x = Math.abs(ax) > .15 ? ax : 0; y = Math.abs(ay) > .15 ? -ay : 0; const b = i.gamepad.buttons[4]?.pressed; if (b && !vr.called) { if (cardVR.visible) shutCardVR(); else summon(); } vr.called = b; }       // X: the menu, or away with the card
     else {
       if (Math.abs(ax) > .7 && !vr.turned) { vr.turned = true; const px = hx, pz = hz; rig.rotation.y -= Math.sign(ax) * 30 * RAD; me.yaw -= Math.sign(ax) * 30 * RAD; const c2 = Math.cos(rig.rotation.y), s2 = Math.sin(rig.rotation.y); rig.position.x = px - (c2 * h.x + s2 * h.z); rig.position.z = pz - (-s2 * h.x + c2 * h.z); }
       if (Math.abs(ax) < .4) vr.turned = false;
@@ -945,9 +1019,9 @@ function headset() {
     }
     back ||= i.gamepad.buttons[5]?.pressed;
   }
-  if (!back) vr.spent = false; else if (panel.visible) { vr.spent = true; summon(false); } else if (!vr.spent) leave();       // B or Y: away with the menu, and only at the next press out of the photograph
+  if (!back) vr.spent = false; else if (cardVR.visible) { vr.spent = true; shutCardVR(); } else if (panel.visible) { vr.spent = true; summon(false); } else if (!vr.spent) leave();       // B or Y: away with the card, away with the menu, and only at the next press out of the photograph
   if (panel.visible) point(right);
-  return photo.open ? [0, 0] : [x, y];
+  return photo.open || cardVR.visible ? [0, 0] : [x, y];
 }
 function rigUnderHead(p = me) { const h = camera.position, c = Math.cos(rig.rotation.y), s = Math.sin(rig.rotation.y); rig.position.x = p.x - (c * h.x + s * h.z); rig.position.z = -p.y - (-s * h.x + c * h.z); }
 
@@ -961,8 +1035,8 @@ const guest = { step: null, draw: null, asleep: false, still: null, choices: nul
 const BACK_DOOR = { x: 2.26, y: -5.46, z: -.39, reach: 1.5, near: false }, atBackDoor = (within = BACK_DOOR.reach) => me.area === 'outside' && Math.abs(me.z - BACK_DOOR.z) < .7 && Math.hypot(BACK_DOOR.x - me.x, BACK_DOOR.y - me.y) <= within;
 const haunting = () => haunting.module ??= import('./haunt.js').catch(e => { haunting.module = null; throw e; });
 async function fallNight() {
-  const may = () => walking && !busy && !photo.open && !guest.asleep && atBackDoor(); if (!may()) return;
-  try { const { begin } = await haunting(); if (may()) begin(); } catch (e) { say('It could not be loaded. Try again.', 5, true); console.error(e); }
+  const may = () => walking && !busy && !photo.open && mode() === 'museum' && atBackDoor(); if (!may()) return;
+  try { const { begin } = await haunting(); if (may()) begin(); } catch (e) { say(T('fail.night', 'It could not be loaded. Try again.'), 5, true); console.error(e); }
 }
 
 let last = 0;
@@ -975,7 +1049,7 @@ function tick(now) {
   else if (files.ground.root) { if (!cardBox.open) step(dt, now); }      // behind a framed card the house is still drawn, but nobody walks or turns
   else { me.yaw -= dt * .03; camera.rotation.set(.02, me.yaw, 0); }         // until the house is there, the view from it
   glow.uniforms.breath.value = CALM ? .92 : .86 + .14 * Math.sin(now / 1000 * 1.6);
-  ease(dt); drift(now); guest.step?.(now);
+  ease(dt); drift(now); glimmer(now); guest.step?.(now);
   renderer.info.reset(); if (!guest.draw?.()) renderer.render(scene, camera);
   listen(); if (sky.visible) mark('firstFrame');
   if (onFrame) { const f = onFrame; onFrame = null; f(); }
@@ -997,7 +1071,7 @@ function step(dt, now) {
   if (Math.hypot(speed.x, speed.y) < .01 && !x && !y) speed.x = speed.y = 0;
   const ox = me.x, oy = me.y, oz = me.z, oh = me.head; if (speed.x || speed.y) areas[me.area].nav.walk(me, speed.x * dt, speed.y * dt);
   if (me.area === 'house' && !files.first.root && me.z > .7 && !held) {          // nobody climbs to a floor that is not there yet
-    Object.assign(me, { x: ox, y: oy, z: oz, head: oh }); speed.x = speed.y = 0; if (!files.first.waited) load('first').catch(e => { $('loading').hidden = true; say('The first floor could not be loaded. Try the stairs again.', 6, true); console.error(e); });
+    Object.assign(me, { x: ox, y: oy, z: oz, head: oh }); speed.x = speed.y = 0; if (!files.first.waited) load('first').catch(e => { $('loading').hidden = true; say(T('fail.stairs', 'The first floor could not be loaded. Try the stairs again.'), 6, true); console.error(e); });
   }
   if (me.area === 'house') show(me); if (walking && now > looked && !photo.open) { looked = now + 250; ahead(); }
 
@@ -1025,8 +1099,8 @@ function step(dt, now) {
 // for viewer/test and for looking things up in the console
 let held = null;                                            // { eye, target, fov }: a fixed camera, in house metres
 window.venset = {
-  THREE, me, timing, areas, files, pictures, photo, shells, plate, panel, beam, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get doors() { return doors; }, get busy() { return busy; }, set busy(on) { busy = on; }, guest, haunting, BACK_DOOR, atBackDoor, graded, CALM, freeMouse, lock, shutMenu, panel_: summon, seek, label, lay, get mouseHeld() { return mouseHeld; }, get walking() { return walking; }, get aimed() { return aimed; },
-  sound, radio, clock, CREAKS, RADIO, TICK, CHIME, STEP, CREAK, STRIDE, book, SHELVES, quest, FINDS, openQuest, card, CARDS, openCard, album, ALBUM, openAlbum, offers, offerNow, offerNext, hush, tune, put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
+  THREE, me, timing, areas, files, pictures, photo, shells, plate, panel, cardVR, panelRows: rows, PANEL, beam, motes, mood, LOOKS, GRADE, LAMP, DUSK, ROOMS, leaf, keys, stick, scene, camera, renderer, sky, get mode() { return mode(); }, turnMode, tall, get doors() { return doors; }, get busy() { return busy; }, set busy(on) { busy = on; }, guest, haunting, BACK_DOOR, atBackDoor, graded, CALM, freeMouse, lock, shutMenu, panel_: summon, seek, label, lay, get mouseHeld() { return mouseHeld; }, get walking() { return walking; }, get aimed() { return aimed; },
+  get LANG() { return LANG; }, speak, T, W, missing, sound, radio, clock, CREAKS, RADIO, TICK, CHIME, STEP, CREAK, STRIDE, book, SHELVES, quest, FINDS, openQuest, card, CARDS, openCard, album, ALBUM, openAlbum, offers, offerNow, offerNext, hush, tune, put, pass, home, load, wear, toggle, another, leave, hold(area, eye, target, fov = 65) { put(area, { x: me.x, y: me.y, z: me.z, yaw: 0 }, true); held = { eye, target }; shown = []; show({ x: eye[0], y: eye[1], z: eye[2] - me.eyeHeight }); camera.fov = fov; camera.updateProjectionMatrix(); sky.material.uniforms.up.value = eye[2] > storey ? 1 : 0; },
   release() { held = null; shown = []; resize(); },
   stats() { let b = 0; const formats = {}; for (const p of pictures.values()) { b += p.bytes; formats[p.format] = (formats[p.format] ?? 0) + 1; } const i = renderer.info; return { calls: i.render.calls, triangles: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, textureMiB: +(b / 2 ** 20).toFixed(1), formats, pixels: [canvas.width, canvas.height] }; },
 };
@@ -1037,12 +1111,12 @@ walkButton.addEventListener('click', () => { wake(); start.classList.add('gone')
 renderer.setAnimationLoop(tick);
 
 try {
-  progress(0, 'Fetching the view');
+  progress(0, () => T('load.view', 'Fetching the view'));
   await describe();
-  sky.material.uniforms.ground.value = sky.material.uniforms.first.value = await skyPicture(world.skyboxes.ground.file, s => progress(s * .05, 'Fetching the view'));
+  sky.material.uniforms.ground.value = sky.material.uniforms.first.value = await skyPicture(world.skyboxes.ground.file, s => progress(s * .05, () => T('load.view', 'Fetching the view')));
   me.yaw = facing(-.35, 1); sky.visible = true;
   await load('ground');
   leaf.node = files.ground.root.getObjectByName('Hinge_hall_kitchen'); layAlbum();
   put('house', homePlace()); busy = false; mark('houseReady');
   walkButton.disabled = false; walkButton.focus(); askVR();
-} catch (e) { if ($('progress').className !== 'failed') fail(`The house could not be loaded (${e.message}).`, e); else throw e; }
+} catch (e) { if ($('progress').className !== 'failed') fail(T('fail.house', 'The house could not be loaded ({why}).', { why: e.message }), e); else throw e; }
