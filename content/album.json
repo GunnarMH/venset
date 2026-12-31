@@ -1,79 +1,289 @@
 {
   "photos": [
     {
+      "file": "album/14.jpg",
+      "caption": {
+        "no": "Martha",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/13.jpg",
+      "caption": {
+        "no": "Trygve",
+        "en": ""
+      }
+    },
+    {
       "file": "album/01.jpg",
       "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/02.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/03.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/04.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/05.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/06.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/07.jpg",
-      "caption": {
-        "no": "",
-        "en": ""
-      }
-    },
-    {
-      "file": "album/08.jpg",
-      "caption": {
-        "no": "",
+        "no": "Synnøve, Tordis og Sigurd på vintertur",
         "en": ""
       }
     },
     {
       "file": "album/09.jpg",
       "caption": {
-        "no": "",
+        "no": "Gunnar, Olde (Martha) og Marte, ca 1983",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/02.jpg",
+      "caption": {
+        "no": "Anne Karin og Tordis",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/04.jpg",
+      "caption": {
+        "no": "Gammelt bilde fra Venset, Kochs handelssted",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/05.jpg",
+      "caption": {
+        "no": "Venset ca 1930",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/08.jpg",
+      "caption": {
+        "no": "Lette, bestyreren av den lokale butikken på Venset til 1985",
         "en": ""
       }
     },
     {
       "file": "album/10.jpg",
       "caption": {
-        "no": "",
+        "no": "Det første arkivbildet av Venset, 1800-tallet",
         "en": ""
       }
     },
     {
       "file": "album/11.jpg",
       "caption": {
-        "no": "",
+        "no": "Mathilde Dakager (Grøtheim) - Trygves mor",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/03.jpg",
+      "caption": {
+        "no": "Familien i fjæra på 1950tallet, sammen med Gunther og hans mor",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/12.jpg",
+      "caption": {
+        "no": "Marthas foreldre",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/07.jpg",
+      "caption": {
+        "no": "Helena og Nikolai, mine barn, i fjæra 2020.",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/06.jpg",
+      "caption": {
+        "no": "Bernhard Kock, handlesmann og eier av butikken hvor Martha fikk jobb da hun kom til Venset",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/15.jpg",
+      "caption": {
+        "no": "Min far, Kjell. Hans bror, Per. Og mine besteforeldre, Tordis og Thoralf. 1949?",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/16.jpg",
+      "caption": {
+        "no": "Anne Karin",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/21.jpg",
+      "caption": {
+        "no": "Gunnar, Marte, Lena og Eirik - fire på eventyr - 1983? 1984?",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/17.jpg",
+      "caption": {
+        "no": "Gunnar, min grandonkel som jeg er oppkalt etter",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/18.jpg",
+      "caption": {
+        "no": "Jenny? og Tordis, sammen med en til kvinne",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/19.jpg",
+      "caption": {
+        "no": "Inne i naustet ved havet. Båten vi pleide å være ute i som barn.",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/20.jpg",
+      "caption": {
+        "no": "Sigurd Grøtheim, Trygves bror og globetrotter",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/22.jpg",
+      "caption": {
+        "no": "Tordis",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/23.jpg",
+      "caption": {
+        "no": "Tordis og Anne Karin",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/24.jpg",
+      "caption": {
+        "no": "Synnøve, Martha og Trygve ved det gamle inngangspartiet på Venset",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/25.jpg",
+      "caption": {
+        "no": "Anne Karin og Tove på Stabburstrappa",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/26.jpg",
+      "caption": {
+        "no": "Husets 4 \"barn\". Gunnar, Sigurd, Tordis og Jenny",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/27.jpg",
+      "caption": {
+        "no": "Gunnar, Martha og Jenny?",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/28.jpg",
+      "caption": {
+        "no": "J.M. Johansen. Væreier og handelsmann. Trygves far. Originalbildet gitt til min bestemor, Tordis.",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/29.jpg",
+      "caption": {
+        "no": "Martha med flere",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/30.jpg",
+      "caption": {
+        "no": "Toralf, Anne Karin og Per",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/31.jpg",
+      "caption": {
+        "no": "Tordis og Gunnar",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/32.jpg",
+      "caption": {
+        "no": "Trygve",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/33.jpg",
+      "caption": {
+        "no": "Bildesett fra Venset",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/34.jpg",
+      "caption": {
+        "no": "Souvenir fra Gunnars reise til Rhodos",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/35.jpg",
+      "caption": {
+        "no": "Trygves diplom for lang og tro tjeneste etter 42 år i Sulitjelma gruver,",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/36.jpg",
+      "caption": {
+        "no": "Marthas diplom for fremragende innsats i foreningen for Nasjonal Folkehelse",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/37.jpg",
+      "caption": {
+        "no": "Modellskute",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/38.jpg",
+      "caption": {
+        "no": "Glasstøy inne i skapet på stuen",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/39.jpg",
+      "caption": {
+        "no": "Oppe på låven ved utrydding",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/40.jpg",
+      "caption": {
+        "no": "Gården sett fra veien",
+        "en": ""
+      }
+    },
+    {
+      "file": "album/41.jpg",
+      "caption": {
+        "no": "Smeltehytten på Sulis",
         "en": ""
       }
     }
